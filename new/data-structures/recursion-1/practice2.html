@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>רקורסיה חלק א — תרגול 2 · Benz Teach</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<script>
+// before the first paint, so a dark screen never flashes white
+(function () {
+  var r = document.documentElement, m = document.querySelector('meta[name="theme-color"]');
+  function set(t) { if (t === "dark") r.setAttribute("data-theme", "dark"); else r.removeAttribute("data-theme"); m.content = t === "dark" ? "#1B2040" : "#FFFFFF";
+    var b = document.querySelector(".themebtn"); if (b) { b.setAttribute("aria-pressed", t === "dark"); b.title = t === "dark" ? "תצוגה בהירה" : "תצוגה כהה"; b.setAttribute("aria-label", "תצוגה כהה"); } }
+  function get() { try { return localStorage.getItem("bt-theme"); } catch (e) { return null; } }
+  set(get());
+  addEventListener("DOMContentLoaded", function () { set(get());
+    var b = document.querySelector(".themebtn"); if (b) b.onclick = function () { var t = r.getAttribute("data-theme") === "dark" ? "light" : "dark"; try { localStorage.setItem("bt-theme", t); } catch (e) {} set(t); }; });
+  addEventListener("storage", function (e) { if (e.key === "bt-theme") set(e.newValue); });
+})();
+</script>
+
+<script>
+// First of all scripts of the page: a guest's answers that came with him from the old address (moveOn in account_snippet.html).
+(function () {
+  var m = /^#bt=([A-Za-z0-9_-]+)(?:[.](.*))?$/.exec(location.hash); if (!m) return;
+  var rest = ""; try { rest = m[2] ? "#" + decodeURIComponent(m[2]) : ""; } catch (e) {}
+  history.replaceState(history.state, "", location.pathname + location.search + rest);
+  if (document.referrer.indexOf("https://benzih.github.io/") !== 0) return;   // from nowhere else: a link must not put answers here
+  try {
+    var bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var o = JSON.parse(new TextDecoder().decode(u)), c = {}, k, n = 0, here = false;
+    for (k in o) if (k.indexOf("benzteach-") === 0 && typeof o[k] === "string") { c[k] = o[k]; n++; }
+    if (!n) return;
+    for (i = 0; i < localStorage.length; i++) if (localStorage.key(i).indexOf("benzteach-") === 0) here = true;
+    if (here) sessionStorage.setItem("bt-carry", JSON.stringify(c)); else for (k in c) localStorage.setItem(k, c[k]);
+  } catch (e) {}
+})();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:var(--go);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:var(--go);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:var(--inset);border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:var(--inset);border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:var(--inset);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:var(--go);border:none;color:var(--on-go);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:var(--inset);border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:var(--inset);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px var(--shade)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px var(--shade)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px var(--shade)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:var(--inset);border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:var(--inset)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:var(--bad)}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:var(--back-soft)}100%{background:var(--inset)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:var(--inset);border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:var(--go);transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:var(--card);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:var(--go);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:var(--go)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:var(--inset);border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.tmeter{margin:4px 0 12px} .tmeter .mtxt{font-size:14px;color:var(--muted);margin-bottom:5px} .tmeter .mbar{height:10px;border-radius:6px;background:var(--inset);border:1px solid var(--line);overflow:hidden} .tmeter .mbar>i{display:block;height:100%;width:0;border-radius:6px;background:var(--go);transition:width .5s} .tmeter.full .mbar>i{background:var(--base)} .tmeter.full .mtxt{color:var(--base);font-weight:700} .tmeter a{color:var(--go)}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
+.say.go{border-color:var(--go)} .say.wrong{border-color:var(--bad)}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:var(--on-ok);border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.ffb{margin-top:8px;background:var(--bad-soft);border:1px solid var(--bad);border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:var(--inset);border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:var(--bad);opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
+.fpanel{max-width:900px;margin:0 auto}
+.tgroup{width:100%;text-align:center;color:var(--muted);font-size:13px;margin:6px 0 2px}
+.st{color:#9be7a0}
+.tscroll{overflow-x:auto;margin:10px 0}
+table.trace{border-collapse:collapse;width:100%;table-layout:fixed;font-family:"JetBrains Mono",monospace;font-size:13px;font-variant-ligatures:none}
+.code,pre.cfill,.outin,input.cond{font-variant-ligatures:none}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;overflow-wrap:anywhere}
+table.trace th{color:var(--muted);font-weight:600;font-size:11px;line-height:1.3}
+table.trace tr.init td{color:var(--muted)} table.trace tr.ok td{background:var(--base-soft)}
+table.trace td.yes{color:var(--base)} table.trace td.no{color:var(--bad)}
+table.trace input.num{width:100%;max-width:56px;box-sizing:border-box;padding:4px 2px}
+table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
+.bsel{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px;font:inherit;font-size:13px;direction:ltr}
+.badc{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad-soft)}
+.outq{margin:10px 0}
+.outin{width:min(100%,320px);background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:7px 9px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.alts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
+pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
+pre.cfill input.num{width:46px}
+.finish{background:var(--base-soft);border:1px solid var(--base);border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:center;line-height:1.8}
+.finish .outin{display:block;margin:8px auto;width:100%;max-width:260px;box-sizing:border-box}
+.fcode{font-family:"JetBrains Mono",monospace;font-size:28px;letter-spacing:3px;font-weight:700;margin:6px 0;color:var(--base);user-select:all}
+.fnote{color:var(--muted);font-size:14px}
+input.cond{width:min(60vw,190px);background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
+pre.cfill select{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+.topnav .acct{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px} .acctcls{flex:1 0 100%}
+.acctshort{display:none} @media(max-width:600px){.acctlong{display:none} .acctshort{display:inline}}
+.acctbtn{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.acctname{opacity:.85}
+.accterr{color:var(--bad);font-size:12px;max-width:260px}
+</style>
+<style>
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.backbtn:hover{border-color:var(--go)} header .backrow{text-align:start}
+.resetline{margin-top:28px;text-align:center} .resetline .linkbtn{min-height:44px;padding:0 14px} .resetline .linkbtn.sure{color:var(--bad);font-weight:700}
+footer a{display:inline-block;padding:12px 4px}
+.topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
+@media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
+</style>
+<style>
+:root{--bg:#F6F7FB;--bg2:#FFFFFF;--card:#FFFFFF;--line:#E3E6F0;--control:#858BA8;--text:#1B1F3B;--muted:#5A6080;--go:#4F5BD5;--go-soft:#EEF0FC;--on-go:#FFFFFF;--back:#8A5A12;--back-soft:#FBF3E4;--base:#16794B;--base-soft:#E7F5EE;--on-ok:#FFFFFF;--wait:#7A3FB8;--bad:#C5304A;--bad-soft:#FCEDF0;--hintc:#8A5A12;--hint-soft:#FBF3E4;--hintline:#B7791F;--inset:#F1F3FA;--fn:#1B1F3B;--shade:rgba(27,31,59,.10);color-scheme:light}
+:root[data-theme="dark"]{--bg:#10132A;--bg2:#1B2040;--card:#1B2040;--line:#30365F;--control:#7A82B0;--text:#EEF0FF;--muted:#A9AFD6;--go:#A3ABFF;--go-soft:#2A3060;--on-go:#10132A;--back:#F2B84B;--back-soft:#3A3022;--base:#5FD9A0;--base-soft:#173A2E;--on-ok:#0C2219;--wait:#C9A2FF;--bad:#FF8FA3;--bad-soft:#42222F;--hintc:#F2C46E;--hint-soft:#382E1F;--hintline:#D9A441;--inset:#151936;--fn:#EEF0FF;--shade:rgba(0,0,0,.40);color-scheme:dark}
+.code,pre.cfill,pre.code,.exl,details.api .exl,.cpanel .exl,.cpanel .given,textarea.editor,.cpanel textarea.editor,.edbox,.edlayer,.lpanel .order.code{--text:#E8EAF6;--muted:#A5ABD6;--line:#3A4070;--go:#A3ABFF;--go-soft:rgba(163,171,255,.20);--back:#FFB95C;--back-soft:rgba(255,185,92,.18);--base:#5FD9A0;--base-soft:rgba(95,217,160,.18);--inset:#232849;--bg2:#232849;--bad:#FF8FA3;--hintc:#F2C46E;color:var(--text)}
+.code,pre.cfill,.exl,details.api .exl,.cpanel .exl,.cpanel .given,.edbox,.cpanel textarea.editor{background:#14182F}
+.cpanel .edbox.on textarea.editor{background:transparent} .cpanel .edbox{border-radius:12px} html .cpanel .card .edwrap,html .cpanel .edwrap{background:#14182F;border-radius:12px;overflow:hidden} html .cpanel .edwrap .edbox{border-radius:0} html .cpanel .edwrap .gutter{border-color:#3A4070;color:#A5ABD6}
+html{background:var(--bg)}
+body{background:var(--bg);font-size:17px;line-height:1.5;padding-bottom:0}
+h1{font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:0;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
+h1 span,.topnav .brand{background:none;color:inherit;-webkit-text-fill-color:currentColor}
+header{text-align:start;max-width:1100px;margin:0 auto;padding:16px 16px 6px} header .sub{font-size:16px;max-width:70ch}
+main.lpanel,main.fpanel,main.cpanel{padding-inline:16px} body:has(main.lpanel) header,body:has(main.fpanel) header,body:has(main.cpanel) header{max-width:900px}
+:is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.crumbs{display:none}
+.topnav{position:sticky;top:0;z-index:40;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:0 16px;min-height:60px;background:var(--card);backdrop-filter:none;border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:700;font-size:20px;margin:0;margin-inline-end:16px;color:var(--text);white-space:nowrap} .topnav .brand b{color:var(--go);margin-right:.25em}
+.topnav a.sec{display:inline-flex;align-items:center;text-decoration:none;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;color:var(--muted);font-weight:500} .topnav a.sec svg{width:22px;height:22px}
+.topnav a.sec:hover{background:var(--inset)} .topnav a.sec.on{background:var(--go-soft);color:var(--go)}
+.skn{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.themebtn{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}
+.themebtn:hover{background:var(--inset);color:var(--text)} .themebtn .sun,.themebtn .todark{display:inline} .themebtn .moon,.themebtn .tolight{display:none}
+.themebtn .sun{display:none}.themebtn .moon{display:inline} [data-theme="dark"] .themebtn .sun,[data-theme="dark"] .themebtn .tolight{display:inline} [data-theme="dark"] .themebtn .moon,[data-theme="dark"] .themebtn .todark{display:none}
+.acctmenu{position:relative} .acctmenu>summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:var(--go);font-weight:500;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .acctmenu>summary::-webkit-details-marker{display:none} .acctmenu>summary:hover{background:var(--go-soft)}
+.acctmenu .acct{position:absolute;inset-inline-end:0;top:52px;width:min(340px,calc(100vw - 24px));margin:0;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px var(--shade);font-size:16px;max-height:calc(100dvh - 90px);overflow:auto}
+.acctmenu .acctbtn{justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--control);background:var(--card);color:var(--go);font-weight:500;font-size:16px} .acctmenu .acctbtn:hover{border-color:var(--go)}
+.acctmenu .acctname{white-space:normal;overflow-wrap:anywhere} .acctmenu .acctwho{white-space:normal!important;overflow-wrap:anywhere} .acctmenu>summary{direction:rtl} .acctmenu .acctlong{display:inline} .acctmenu .acctshort{display:none} .acctmenu .acct span[style],.acctmenu .acct form[style]{max-width:none!important} .acctmenu .acctmsg,.acctmenu .accterr{font-size:14px!important;line-height:1.5}
+.acctmenu input{border-color:var(--control)!important;background:var(--card);color:var(--text);min-height:48px;border-radius:12px!important}
+.backbtn{border:0;background:none;color:var(--go);padding:0;margin:0 0 2px;font-weight:500} .backbtn:hover{text-decoration:underline}
+.card,.lpanel .lcard,.panel,.topic,.cpanel .card,.rule{border-radius:16px;box-shadow:none}
+.btn{min-height:44px;border-radius:12px;border-color:var(--control);color:var(--go);background:var(--card)} .btn:hover{transform:none;border-color:var(--go);background:var(--go-soft)}
+.btn.main{background:var(--go);color:var(--on-go);font-weight:500;min-height:48px;padding:10px 20px} .btn.main:hover{background:var(--go);filter:brightness(1.08)} a.btn{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none}
+.btn.mini{min-height:36px}
+.tab{min-height:44px;background:var(--card);border-color:var(--control);color:var(--text)} .tab.on{background:var(--go-soft);border-color:var(--go);color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.opt{min-height:52px;border:1px solid var(--control);border-radius:12px;background:var(--card);padding:10px 16px} .opt:hover{border-color:var(--go)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{opacity:1;border-color:var(--hintline);background:var(--hint-soft)}
+.say,.what,.task,.whatq{border-right-width:0;border-radius:12px} .say{background:var(--inset)} .say.hint{background:var(--hint-soft)} .say.go,.say.base{background:var(--base-soft)} .say.wrong{background:var(--bad-soft)}
+.task,.whatq,.what{background:var(--card);border:1px solid var(--line)} .task b{color:inherit}
+.say.done{border-color:var(--text)} .qsaybtn{border-color:var(--control)!important;color:var(--go)!important;min-height:44px} .qsay{border-color:var(--line)!important;background:var(--inset)!important}
+input.num,.outin,.bsel,input.cond,.ctrl input{border-color:var(--control);background:var(--card)} pre.cfill input,pre.cfill select{background:var(--inset)!important;color:var(--text)}
+.progress,.tmeter .mbar{background:var(--line);border:0;height:8px} .fcode{color:var(--text)}
+.frame{background:var(--card)} .frame.active,.frame.isbase,.frame.returning{box-shadow:0 0 0 3px var(--go-soft)} table.vars td,.depth{background:var(--inset)}
+.finish{border-radius:16px} footer{font-size:15px} footer a{color:var(--go)}
+@media(max-width:700px){
+.topnav{position:static;min-height:56px} .topnav .themebtn span,.topnav .places{display:none!important}
+body.tabbed{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media(min-width:701px){.tabbar{display:none} .topnav .places{display:flex;gap:4px}}
+.tabbar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)} @media(max-width:700px){.tabbar{display:grid;grid-template-columns:repeat(3,1fr)}}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:66px;font-size:14px;color:var(--muted);text-decoration:none} .tabbar a.on{color:var(--go);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="ראשי"><a class="brand" dir="ltr" href="../../"><b>Benz</b>Teach</a><span class="places"><a class="sec" href="../../"><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>היום</a><a class="sec on" href="../../topics/" aria-current=page><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>נושאים</a><a class="sec" href="../../mine/"><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>ההתקדמות שלי</a></span><button class="themebtn" type="button"><svg class="skn moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg><svg class="skn sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg><span class="todark">תצוגה כהה</span><span class="tolight">תצוגה בהירה</span></button><details class="acctmenu"><summary id="btWho">כניסה</summary><div class="acct" id="btAcct"></div></details></nav>
+<header>
+  <div class="backrow"><a class="backbtn" href="../#recursion-1">→ רקורסיה חלק א</a></div>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › תרגול 2</div>
+  <h1><span>תרגול 2</span> — Mystery ⭐</h1>
+  <div class="sub">עקבו אחר הזימונים כמו שלמדנו: מרובע לכל זימון, עם הפרמטר, תנאי העצירה והערך המוחזר</div>
+</header>
+<main>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="steps" id="steps"></div>
+  <section class="stage">
+    <div class="panel">
+      <div class="task" id="task"></div>
+      <div class="code" id="code"></div>
+      <div class="ctrl">
+        <button class="btn" id="other">🎲 קלט אחר</button>
+        <button class="btn" id="reset">↺ מההתחלה</button>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="say" id="say"></div>
+      <div id="whatq"></div>
+      <div class="legend">
+        <span><i style="background:var(--go)"></i>ערך שהולך קדימה (פרמטר)</span>
+        <span><i style="background:var(--back)"></i>ערך שחוזר אחורה (return)</span>
+        <span><i style="background:var(--base)"></i>מקרה הבסיס</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="answer"></div>
+      <div class="stack" id="stack"></div>
+    </div>
+  </section>
+  <footer><a href="./">→ חזרה לשיעור</a> · <a href="practice.html">תרגול 1</a> · <a href="../">מבני נתונים</a><div class="resetline"><button class="linkbtn" id="resetAll">איפוס ההתקדמות</button></div></footer>
+<script>
+// the first press asks, the second erases; four seconds later the question is gone
+for (const id of ["resetAll", "resetLv"]) {
+  const b = document.getElementById(id); if (!b) continue;
+  const was = b.textContent; let t = 0;
+  const calm = () => { clearTimeout(t); t = 0; b.textContent = was; b.classList.remove("sure"); };
+  b.addEventListener("click", (e) => {
+    if (t) { calm(); return; }
+    e.stopImmediatePropagation(); e.preventDefault(); b.textContent = "למחוק? לחצו שוב"; b.classList.add("sure"); t = setTimeout(calm, 4000);
+  }, true);
+}
+</script>
+
+</main>
+
+<script>
+const K = s => `<span class="kw">${s}</span>`, T = s => `<span class="ty">${s}</span>`, N = s => `<span class="nu">${s}</span>`, F = s => `<span class="fn">${s}</span>`;
+const C = s => `<span class="ltr" dir="ltr">${s}&lrm;</span>&lrm;`;
+const SIG = p => `${K("public static")} ${T("int")} ${F("Mystery")}(${p.map(x => T("int") + " " + x).join(", ")})`;
+
+const EX = [
+ { tab:"תרגיל 1", params:["a","b"], inputs:[[17,5],[20,4],[11,3]],
+   code:[SIG(["a","b"]),`{`,`    ${K("if")} (a < b)`,`        ${K("return")} ${N(0)};`,`    ${K("return")} ${N(1)} + ${F("Mystery")}(a - b, b);`,`}`],
+   cond:"a < b", isBase:a=>a[0]<a[1], baseVal:a=>0, next:a=>[a[0]-a[1],a[1]], recLine:a=>4,
+   pend:a=>`1 + Mystery(${a[0]-a[1]}, ${a[1]})`, done:(a,r)=>`1 + ${r}`, comb:(a,r)=>1+r,
+   choices:["מחזירה a - b","מחזירה את המנה השלמה של a חלקי b","מחזירה את השארית של a חלקי b","מחזירה a · b"], correct:1,
+   pre:"a מספר שלם אי-שלילי, b מספר שלם חיובי", post:"הפעולה מחזירה את המנה השלמה a / b (סופרת כמה פעמים אפשר להחסיר את b מ-a)" },
+ { tab:"תרגיל 2", params:["a","b"], inputs:[[17,5],[20,4],[23,6]],
+   code:[SIG(["a","b"]),`{`,`    ${K("if")} (a < b)`,`        ${K("return")} a;`,`    ${K("return")} ${F("Mystery")}(a - b, b);`,`}`],
+   cond:"a < b", isBase:a=>a[0]<a[1], baseVal:a=>a[0], next:a=>[a[0]-a[1],a[1]], recLine:a=>4,
+   pend:a=>`Mystery(${a[0]-a[1]}, ${a[1]})`, done:(a,r)=>`${r}`, comb:(a,r)=>r,
+   choices:["מחזירה את המנה השלמה של a חלקי b","מחזירה את השארית של a חלקי b","מחזירה את b","מחזירה a - b"], correct:1,
+   pre:"a מספר שלם אי-שלילי, b מספר שלם חיובי", post:"הפעולה מחזירה את השארית a % b (מחסירה את b עד שנשאר מספר קטן מ-b)" },
+ { tab:"תרגיל 3", params:["a","b"], inputs:[[2,4],[3,3],[5,2]],
+   code:[SIG(["a","b"]),`{`,`    ${K("if")} (b == ${N(0)})`,`        ${K("return")} ${N(1)};`,`    ${K("return")} a * ${F("Mystery")}(a, b - ${N(1)});`,`}`],
+   cond:"b == 0", isBase:a=>a[1]===0, baseVal:a=>1, next:a=>[a[0],a[1]-1], recLine:a=>4,
+   pend:a=>`${a[0]} * Mystery(${a[0]}, ${a[1]-1})`, done:(a,r)=>`${a[0]} * ${r}`, comb:(a,r)=>a[0]*r,
+   choices:["מחזירה a · b","מחזירה a בחזקת b","מחזירה b בחזקת a","מחזירה a + b"], correct:1,
+   pre:"a מספר שלם, b מספר שלם אי-שלילי", post:"הפעולה מחזירה את a בחזקת b (כופלת את a בעצמו b פעמים)" },
+ { tab:"תרגיל 4", params:["n"], inputs:[[3829],[5172],[406]],
+   code:[SIG(["n"]),`{`,`    ${K("if")} (n < ${N(10)})`,`        ${K("return")} n;`,`    ${K("return")} Math.${F("Max")}(n % ${N(10)}, ${F("Mystery")}(n / ${N(10)}));`,`}`],
+   cond:"n < 10", isBase:a=>a[0]<10, baseVal:a=>a[0], next:a=>[Math.floor(a[0]/10)], recLine:a=>4,
+   pend:a=>`Math.Max(${a[0]%10}, Mystery(${Math.floor(a[0]/10)}))`, done:(a,r)=>`Math.Max(${a[0]%10}, ${r})`, comb:(a,r)=>Math.max(a[0]%10,r),
+   choices:["מחזירה את סכום הספרות של n","מחזירה את הספרה השמאלית של n","מחזירה את הספרה הגדולה ביותר של n","מחזירה את הספרה הקטנה ביותר של n"], correct:2,
+   pre:"n מספר שלם אי-שלילי", post:"הפעולה מחזירה את הספרה הגדולה ביותר של n (משווה כל ספרה לגדולה שבשאר המספר)" },
+ { tab:"תרגיל 5", params:["n","d"], inputs:[[32313,3],[7570,7],[4545,5]],
+   code:[SIG(["n","d"]),`{`,`    ${K("if")} (n == ${N(0)})`,`        ${K("return")} ${N(0)};`,`    ${K("if")} (n % ${N(10)} == d)`,`        ${K("return")} ${N(1)} + ${F("Mystery")}(n / ${N(10)}, d);`,`    ${K("return")} ${F("Mystery")}(n / ${N(10)}, d);`,`}`],
+   cond:"n == 0", isBase:a=>a[0]===0, baseVal:a=>0, next:a=>[Math.floor(a[0]/10),a[1]], recLine:a=>a[0]%10===a[1]?5:6,
+   cond2:"n % 10 == d", isCond2:a=>a[0]%10===a[1], cond2Line:4,
+   pend:a=>a[0]%10===a[1]?`1 + Mystery(${Math.floor(a[0]/10)}, ${a[1]})`:`Mystery(${Math.floor(a[0]/10)}, ${a[1]})`,
+   done:(a,r)=>a[0]%10===a[1]?`1 + ${r}`:`${r}`, comb:(a,r)=>(a[0]%10===a[1]?1:0)+r,
+   choices:["מחזירה את מספר הספרות של n","מחזירה כמה פעמים הספרה d מופיעה ב-n","מחזירה את סכום הספרות של n השוות ל-d","מחזירה את מספר הספרות של n השונות מ-d"], correct:1,
+   pre:"n מספר שלם חיובי, d ספרה בין 1 ל-9", post:"הפעולה מחזירה כמה פעמים הספרה d מופיעה ב-n (בודקת את ספרת האחדות ומורידה אותה בכל זימון)" },
+];
+
+let ex, inputIdx = 0, frames, q, tries, firstTry, total, whatDone, fresh = null;
+const $ = id => document.getElementById(id);
+const call = a => `Mystery(${a.join(", ")})`;
+
+const KEY = "benzteach-recursion1-p2-solved";
+let solved = new Set();
+try { solved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+function saveSolved(){ try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch (e) {} }
+const unlocked = i => i === 0 || solved.has(i - 1) || solved.has(i);
+const firstOpen = () => { for (let i = 0; i < EX.length; i++) if (!solved.has(i)) return i; return EX.length - 1; };
+function buildTabs(){
+  $("tabs").innerHTML = EX.map((e,i)=>{
+    const st = solved.has(i) ? " ✓" : unlocked(i) ? "" : " 🔒";
+    return `<button class="tab${solved.has(i) ? " solved" : ""}" data-i="${i}"${unlocked(i) ? "" : " disabled"}>${e.tab}${st}</button>`;
+  }).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (!unlocked(i)) { say(`${EX[i].tab} ייפתח אחרי שתפתרו את ${EX[i-1].tab}.`, "wrong"); return; }
+    ex = EX[i]; inputIdx = 0; start();
+  });
+  const done = solved.size;
+  $("steps").innerHTML = `התקדמות: ${done} מתוך ${EX.length} תרגילים` + (done === EX.length ? " 🏆 כל הכבוד, סיימת את כל התרגול!" : "");
+}
+function start(){
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", EX[+b.dataset.i] === ex));
+  const a0 = ex.inputs[inputIdx % ex.inputs.length];
+  frames = [{args:a0, cond:null, cond2:null, nextOk:false, ret:null}];
+  q = {kind:"cond", k:0}; fresh = null; tries = 0; firstTry = 0; total = 0; whatDone = false;
+  $("code").innerHTML = ex.code.map(l=>`<span class="ln">${l}</span>`).join("");
+  $("task").innerHTML = `<div class="tt">לפניכם הפעולה ${C("Mystery")}:</div>`
+    + `<div><b>א.</b> עקבו אחר זימון הפעולה ${C(call(a0))} ורשמו את הערך שיוחזר.</div>`
+    + `<div class="how">איך? בכל מרובע עונים על שאלה אחת בכל פעם: האם תנאי העצירה מתקיים, מה הזימון הבא, ומה הערך שהפעולה מחזירה.</div>`
+    + `<div><b>ב.</b> מה מבצעת הפעולה ${C("Mystery")}?</div>`;
+  $("whatq").innerHTML = ""; $("answer").innerHTML = "";
+  say(`מתחילים: ${C(call(a0))}. האם תנאי העצירה ${C(ex.cond)} מתקיים?`, "");
+  render();
+}
+function say(html, cls){ const s = $("say"); s.className = "say " + (cls||""); s.innerHTML = html; }
+function hl(line, cls){ document.querySelectorAll("#code .ln").forEach((el,i)=>{ el.className = "ln" + (i===line ? " " + cls : ""); }); }
+
+function expected(){
+  const f = frames[q.k], a = f.args;
+  if (q.kind === "cond") return ex.isBase(a);
+  if (q.kind === "cond2") return ex.isCond2(a);
+  if (q.kind === "next") return ex.next(a);
+  if (q.kind === "base") return ex.baseVal(a);
+  if (q.kind === "ret") return ex.comb(a, frames[q.k+1].ret);
+}
+function hint(){
+  const f = frames[q.k], a = f.args, vals = ex.params.map((p,i)=>`${p} = ${a[i]}`).join(", ");
+  if (q.kind === "cond") return `הציבו ${C(vals)} בתנאי ${C(ex.cond)}: האם הוא נכון?`;
+  if (q.kind === "cond2") { hl(ex.cond2Line, "hl-go"); return `הציבו ${C(vals)} בתנאי השני ${C(ex.cond2)}: האם הוא נכון? שימו לב: % נותן את השארית.`; }
+  if (q.kind === "next") { hl(ex.recLine(a), "hl-go"); return `הסתכלו בשורה המסומנת בקוד: עם איזה ערך הפעולה קוראת לעצמה? כאן ${C(vals)}. שימו לב: חלוקה של מספרים שלמים זורקת את השארית.`; }
+  if (q.kind === "base") { hl(3, "hl-base"); return `במקרה הבסיס הפעולה מחזירה ערך ישר: זה ה-${C("return")} שבתוך ה-${C("if")} הראשון.`; }
+  if (q.kind === "ret") { hl(ex.recLine(a), "hl-back"); return `מהזימון הבא חזר ${C(frames[q.k+1].ret)}. הסתכלו בשורה המסומנת בקוד: מה הפעולה עושה עם הערך שחזר? הציבו אותו וחשבו.`; }
+}
+
+function submit(val){
+  const exp = expected(), ok = Array.isArray(exp) ? exp.every((v,i)=>v===val[i]) : exp === val;
+  if (ok){ if (tries === 0) firstTry++; total++; tries = 0; advance(val); }
+  else {
+    tries++;
+    const el = document.querySelector(".frame.ask"); if (el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    const msg = `✗ לא בדיוק. ${hint()}` + (tries >= 2 ? ` <button class="btn mini showbtn">הצג תשובה</button>` : "");
+    say(msg, "wrong");
+    if (el){ let d = el.querySelector(".ffb"); if (!d){ d = document.createElement("div"); d.className = "ffb"; el.appendChild(d); } d.innerHTML = msg;
+      d.scrollIntoView({behavior:"smooth", block:"center"}); }
+    document.querySelectorAll(".showbtn").forEach(sb => sb.onclick = () => { total++; tries = 0; const e = expected(); say(`התשובה: ${C(Array.isArray(e) ? call(e) : e)}. ממשיכים.`, "base"); advance(e, true); });
+  }
+}
+function advance(val, shown){
+  const f = frames[q.k], a = f.args;
+  if (q.kind === "cond"){
+    f.cond = val;
+    if (val){ q = {kind:"base", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ ${C(ex.cond)} מתקיים: זה מקרה הבסיס. מה הפעולה מחזירה כאן?`, "base"); }
+    else if (ex.cond2){ q = {kind:"cond2", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ התנאי הראשון לא מתקיים. ממשיכים בקוד: האם ${C(ex.cond2)} מתקיים?`, "go"); }
+    else { q = {kind:"next", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ התנאי לא מתקיים, אז הפעולה קוראת לעצמה. מה הזימון הבא?`, "go"); }
+  } else if (q.kind === "cond2"){
+    f.cond2 = val; q = {kind:"next", k:q.k}; hl(-1,"");
+    if (!shown) say(`נכון ✓ עכשיו לפי הקוד: מה הזימון הבא?`, "go");
+  } else if (q.kind === "next"){
+    f.nextOk = true; frames.push({args:val, cond:null, cond2:null, nextOk:false, ret:null}); fresh = {t:"go", k:frames.length-1};
+    q = {kind:"cond", k:q.k+1}; hl(-1,"");
+    if (!shown) say(`נכון ✓ נפתח מרובע חדש: ${C(call(val))}. האם ${C(ex.cond)} מתקיים?`, "go");
+  } else if (q.kind === "base" || q.kind === "ret"){
+    f.ret = val; f.back = true; fresh = {t:"back", k:q.k};
+    if (q.k === 0){ q = {kind:"done", k:0}; finishTrace(); }
+    else { q = {kind:"ret", k:q.k-1}; hl(-1,"");
+      if (!shown) say(`נכון ✓ הערך ${C(val)} חוזר אחורה ל-${C(call(frames[q.k].args))}. מה היא מחזירה?`, "back"); }
+  }
+  render();
+}
+function finishTrace(){
+  hl(-1,"");
+  $("answer").innerHTML = `<div class="answer">${C(call(frames[0].args) + " = ")}<b>${frames[0].ret}</b></div>`;
+  say(`סיימת את המעקב! נכון בניסיון ראשון: <b>${firstTry}</b> מתוך <b>${total}</b> שלבים. עכשיו סעיף ב'.`, "done");
+  $("whatq").innerHTML = `<div class="whatq"><div class="tt">ב. מה מבצעת הפעולה ${C("Mystery")}?</div>`
+    + ex.choices.map((c,i)=>`<button class="opt" data-i="${i}">${c.replace(/(\bn\b|\ba\b|\bb\b)/g, m => C(m))}</button>`).join("") + `<div id="whatfb"></div></div>`;
+  $("whatq").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if (whatDone) return;
+    const i = +b.dataset.i;
+    if (i === ex.correct){ whatDone = true; b.classList.add("right");
+      const idx = EX.indexOf(ex), wasNew = !solved.has(idx); solved.add(idx); saveSolved(); buildTabs();
+      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימת את כל התרגילים! <a class="btn main" href="practice3.html" style="text-decoration:none;display:inline-block;margin-top:8px">לתרגול 3 — ⭐⭐ ◀</a></div>`;
+      $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>` + nxt;
+      const nb = $("nextEx"); if (nb) nb.onclick = () => { ex = EX[idx+1]; inputIdx = 0; start(); window.scrollTo({top:0, behavior:"smooth"}); }; }
+    else { b.classList.add("bad"); b.disabled = true;
+      $("whatfb").innerHTML = `<div class="fb">לא. השוו בין הקלט ${C(call(frames[0].args))} לבין התוצאה ${C(frames[0].ret)}, ונסו שוב. «קלט אחר» עוזר לראות את הקשר.</div>`; }
+  });
+  $("whatq").scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function inputFor(kind, f){
+  if (kind === "cond") return `<span class="tf"><button class="btn tfb" data-v="1">${C("true")}</button><button class="btn tfb" data-v="0">${C("false")}</button></span>`;
+  if (kind === "next") return `<span class="ltr callin">Mystery(${ex.params.map((p,i)=>`<input class="num" inputmode="numeric" data-i="${i}" aria-label="${p}">`).join(", ")})</span>`;
+  return `<input class="num" inputmode="numeric" data-i="0" aria-label="return"> <button class="btn mini ok" id="go">בדיקה</button>`;
+}
+const NA = (t,k) => fresh && fresh.t === t && fresh.k === k ? "" : ' style="animation:none"';
+function render(){
+  const st = $("stack");
+  let html = "";
+  frames.forEach((f,k)=>{
+    if (k > 0){
+      const back = frames[k].ret !== null && frames[k].back;
+      html += `<div class="link"><div class="side">${back ? `<span class="chip back"${NA("back",k)}>return ${frames[k].ret}</span><span class="arrow back"${NA("back",k)}></span>` : ""}</div>`
+            + `<div class="side"><span class="arrow go"${NA("go",k)}></span><span class="chip go">${ex.params.map((p,i)=>`${p}=${f.args[i]}`).join(", ")}</span></div></div>`;
+    }
+    const ask = q.k === k && q.kind !== "done";
+    const cls = ask ? (q.kind === "base" || (f.cond && q.kind !== "ret") ? "isbase" : q.kind === "ret" ? "returning" : "active") : (f.ret !== null ? "finished" : "");
+    let rows = ex.params.map((p,i)=>`<tr><td>${p} (פרמטר)</td><td class="go-c">${f.args[i]}</td></tr>`).join("");
+    rows += `<tr><td>תנאי עצירה: ${C(ex.cond)}</td><td>${ask && q.kind === "cond" ? inputFor("cond") : f.cond === null ? "" : `<span class="${f.cond ? "yes" : "no"}">${C(f.cond ? "true" : "false")}</span>`}</td></tr>`;
+    if (f.cond === false && ex.cond2){
+      rows += `<tr><td>תנאי: ${C(ex.cond2)}</td><td>${ask && q.kind === "cond2" ? inputFor("cond") : f.cond2 === null ? "" : `<span class="${f.cond2 ? "yes" : "no"}">${C(f.cond2 ? "true" : "false")}</span>`}</td></tr>`;
+    }
+    if (f.cond === false && (!ex.cond2 || f.cond2 !== null)){
+      const r = f.ret, nb = frames[k+1] ? frames[k+1].ret : null;
+      rows += `<tr><td>${r !== null ? "מחשב" : "הזימון הבא"}</td><td>${ask && q.kind === "next" ? inputFor("next") : r !== null ? `<span class="calc">${ex.done(f.args, nb)}</span>` : f.nextOk ? `<span class="pending">מחכה לזימון ${C(call(frames[k+1].args))}</span>` : ""}</td></tr>`;
+    }
+    if (f.cond !== null && !(ask && (q.kind === "next" || q.kind === "cond2"))){
+      const askRet = ask && (q.kind === "base" || q.kind === "ret");
+      rows += `<tr><td>ערך מוחזר</td><td>${askRet ? inputFor("ret") : f.ret !== null ? `<span class="ret">${f.ret}</span>` : `<span class="pending">מחכה…</span>`}</td></tr>`;
+    }
+    html += `<div class="frame ${cls}${ask ? " ask" : ""}"${fresh && fresh.t === "go" && fresh.k === k || (k === 0 && frames.length === 1 && !fresh) ? "" : ' style="animation:none"'}><div class="fh"><span class="fname">${call(f.args)}</span><span class="depth">זימון ${k+1}</span></div><table class="vars">${rows}</table></div>`;
+  });
+  st.innerHTML = html;
+  const steps = frames.length * (ex.cond2 ? 4 : 3); $("bar").style.width = Math.min(100, 100 * total / Math.max(steps, 1)) + "%";
+  st.querySelectorAll(".tfb").forEach(b => b.onclick = () => submit(b.dataset.v === "1"));
+  const ins = [...st.querySelectorAll("input.num")];
+  const send = () => { const v = ins.map(x => x.value.trim()); if (v.some(x => x === "" || isNaN(+x))) { say("כתבו מספר בכל תיבה.", "wrong"); return; } submit(q.kind === "next" ? v.map(Number) : Number(v[0])); };
+  ins.forEach((x,i) => x.onkeydown = e => { if (e.key === "Enter"){ if (i < ins.length - 1) ins[i+1].focus(); else send(); } });
+  if (q.kind === "next" && ins.length){ const g = document.createElement("button"); g.className = "btn mini ok"; g.id = "go"; g.textContent = "בדיקה"; ins[ins.length-1].parentElement.after(g); }
+  const go = $("go"); if (go) go.onclick = send;
+  const cur = st.querySelector(".frame.ask") || st.querySelector(".frame:last-child");
+  if (ins[0]) ins[0].focus({preventScroll:true});
+  if (cur && q.kind !== "done" && fresh !== null || cur && q.kind !== "done" && total > 0) cur.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+$("other").onclick = () => { inputIdx++; start(); };
+$("reset").onclick = () => start();
+$("resetAll").onclick = () => { if (!solved.size) return; solved = new Set(); saveSolved(); buildTabs(); ex = EX[0]; inputIdx = 0; start(); };
+buildTabs(); ex = EX[firstOpen()]; start();
+</script>
+<script type="module">
+// Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
+// keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
+// signs in on another computer continues where they stopped. Pages themselves are untouched.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const PRE = "benzteach-";
+const box = document.getElementById("btAcct");
+const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+// Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
+// exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),
+// and for one exercise held on both sides a solved copy beats an unsolved one; anything else keeps this computer's.
+const isMap = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const solved = v => isMap(v) && v.ok === true;
+function mergeVal(local, cloud) {
+  if (local == null) return cloud; if (cloud == null) return local;
+  const a = parse(local), b = parse(cloud);
+  if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
+    for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    return JSON.stringify(out); }
+  if (isMap(a) && isMap(b)) { const out = Object.assign({}, a);
+    for (const k of Object.keys(b)) {
+      if (!(k in out) || out[k] == null) out[k] = b[k];
+      else if (solved(b[k]) && !solved(out[k])) out[k] = b[k];
+    }
+    return JSON.stringify(out) === JSON.stringify(a) ? local : JSON.stringify(out); }
+  return local;
+}
+// merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
+// (the 5 s timer, pagehide) would overwrite the cloud with whatever this computer happens to hold.
+let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
+let linkPending = false, reloadWanted = false, authKnown, busy = false;
+const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
+async function push() {   // true = the cloud holds what this computer holds
+  if (!user || !merged) return false;
+  if (stale()) { refresh(); return false; }   // this tab sat hidden: re-read the cloud before writing over it
+  const s = snap(), j = JSON.stringify(s); if (j === pushed) return true;
+  try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email && user.emailVerified ? { email: user.email } : {}));
+        pushed = j; return true; } catch (e) { console.warn("benzteach sync", e); return false; }
+}
+async function saved() { await syncing; if (await push()) return true; await syncing; return push(); }   // twice: a stale tab first reads the cloud again
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
+async function googleIn(hint) {
+  const p = new GoogleAuthProvider(); p.setCustomParameters(hint ? { login_hint: hint } : { prompt: "select_account" });
+  try { await signInWithPopup(auth, p); mail.mode = null; }
+  catch (e) { const c = String(e && e.code);
+    if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+    if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+    console.warn(e); showErr(); }
+}
+// on a phone the three buttons stand in one row: the first words are hidden there (CSS .acctlong)
+function two(b, long, short) { const l = document.createElement("span"); l.className = "acctlong"; l.textContent = long; b.append(l, short); b.setAttribute("aria-label", long + short); }
+function draw() {
+  if (!box) return;
+  box.textContent = "";
+  const b = document.createElement("button"); b.className = "acctbtn";
+  if (user) {
+    const n = document.createElement("span"); n.className = "acctname";
+    const who = document.createElement("span"); who.className = "acctwho";
+    if (user.displayName) who.textContent = user.displayName.split(" ")[0];
+    else {   // an email-link account has no name: the address, left-to-right, cut with … on a phone
+      who.textContent = isPupil(user) ? cls.name : user.email || ""; who.dir = "ltr";
+      who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
+    }
+    n.append("👤 ", who, " · ההתקדמות נשמרת");
+    b.textContent = "התנתקות";
+    b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
+      if (!merged || !(await saved())) { box.querySelectorAll(".accterr").forEach(x => x.remove()); box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
+      await signOut(auth);
+      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY);   // shared computer: the next student starts clean
+      location.reload(); };
+    box.append(n, b);
+    if (localStorage.getItem(CLSKEY) !== user.uid) {
+      const j = document.createElement("button"); j.className = "acctbtn acctclsbtn"; j.textContent = "הצטרפות לכיתה";
+      j.onclick = () => { cls.on = !cls.on; cls.msg = ""; draw(); };
+      box.append(j);
+    }
+  } else {
+    two(b, "התחברות עם ", "Google");
+    b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
+    b.onclick = () => googleIn();
+    const mb = document.createElement("button"); mb.className = "acctbtn acctmailbtn";
+    two(mb, "התחברות עם ", "מייל");
+    mb.title = "בלי סיסמה: שולחים לכם קישור למייל";
+    mb.onclick = () => { cls.on = false; mail.mode = mail.mode === "ask" || mail.mode === "google" ? null : "ask"; mail.msg = ""; draw(); };
+    const cb = document.createElement("button"); cb.className = "acctbtn acctclsbtn"; two(cb, "כניסה עם ", "קוד כיתה");
+    cb.title = "בלי מייל ובלי Google: הקוד שהמורה נתן, השם שלכם וקוד סודי";
+    cb.onclick = () => { cls.on = !cls.on; cls.msg = ""; cls.whose = null; if (mail.mode !== "confirm") mail.mode = null; draw(); };
+    const w = document.createElement("span"); w.className = "acctshort"; w.textContent = "כניסה:"; w.setAttribute("aria-hidden", "true");
+    box.append(w, b, mb, cb);
+  }
+  drawCls();
+  drawMail();   // also when someone is signed in: a link for another student asks for its address here
+}
+// Email-link sign-in (21.12.2026): Ministry of Education accounts block Google sign-in for outside sites
+// (admin_policy_enforced), so a student can ask for a one-time link by email instead. No password anywhere.
+// MAILKEY holds {email, ts} for an hour; it does NOT start with PRE, so it is never synced to the cloud.
+const MAILKEY = "bt-signin-email", MAIL_TTL = 3600 * 1000;
+const LINK_PARAMS = ["apiKey", "oobCode", "mode", "lang", "continueUrl", "tenantId", "link", "deep_link_id"];
+const mail = { mode: null, msg: "", err: false, to: "", draft: "", link: "" };   // mode: null | ask | google | sent | confirm
+// 24.12 (Benzi: the link lands in spam): addresses that are Google accounts sign in with the Google button at once, no mail.
+// Ministry addresses are NOT here: Google sign-in is blocked for them.
+const GOOGLE_MAIL = ["gmail.com", "googlemail.com", "holon.ort.org.il"];
+const isGoogleMail = e => GOOGLE_MAIL.includes(e.split("@").pop().toLowerCase());
+function cleanUrl(withHash) {
+  const u = new URL(location.href); LINK_PARAMS.forEach(p => u.searchParams.delete(p));
+  return u.pathname + u.search + (withHash ? u.hash : "");
+}
+function savedMail() {   // the address this computer asked a link for, if that was within the hour
+  const v = parse(localStorage.getItem(MAILKEY) || "");
+  const age = v && typeof v.ts === "number" ? Date.now() - v.ts : -1;
+  if (v && typeof v.email === "string" && v.email && age >= 0 && age < MAIL_TTL) return v.email;
+  localStorage.removeItem(MAILKEY); return null;
+}
+function mailErr(e, finishing) {
+  const c = String(e && e.code || "");
+  if (c.includes("invalid-action-code") || c.includes("expired-action-code")) return "הקישור כבר שומש או פג תוקפו — שלחו קישור חדש.";
+  if (c.includes("invalid-email") || c.includes("missing-email"))
+    return finishing ? "המייל לא תואם לקישור. כתבו את אותו המייל שאליו נשלח הקישור." : "כתובת המייל לא תקינה. בדקו ונסו שוב.";
+  if (c.includes("operation-not-allowed") || c.includes("unauthorized-continue-uri") || c.includes("unauthorized-domain"))
+    return "ההתחברות במייל עוד לא הופעלה באתר. ספרו למורה.";
+  if (c.includes("quota-exceeded") || c.includes("too-many-requests")) return "נשלחו יותר מדי קישורים. נסו שוב מאוחר יותר.";
+  if (c.includes("network-request-failed")) return "אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.";
+  return "משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.";
+}
+// Class sign-in (Benzi TG 29.12.2026 11:01Z): Ministry accounts are blocked for outside sites, so a pupil can come in with
+// the class code from the teacher, a name and a secret code of their own. Behind it is a Firebase password account whose
+// address is made from class + name: nobody's mailbox, never mailed. members/{uid} ties the pupil to the class.
+const CLSKEY = "bt-class", PUPIL = "@pupil.benz-teach.firebaseapp.com";
+const isPupil = u => String(u && u.email || "").endsWith(PUPIL);
+const cls = { on: false, msg: "", err: false, code: "", name: "", pin: "", busy: false, whose: null };   // whose: null | true/false = the button that waits for the answer
+const workHere = () => Object.entries(snap()).some(([k, v]) => !/-(lang|seen|last)$/.test(k) && v.length > 6);
+const HEB = Object.fromEntries([..."שנבגקכעיןחלךצמםפ/רדאוהסטזתץ'"].map((h, i) => [h, "ABCDEFGHIJKLMNOPQRSTUVXYZ,.W"[i]]));
+const clsCode = t => [...String(t || "")].map(c => HEB[c] || c).join("").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const clsName = n => String(n || "").normalize("NFC").replace(/\s+/g, " ").trim();
+const nameKey = n => clsName(n).replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+async function pupilMail(cid, name) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("benz-teach|" + cid + "|" + nameKey(name))));
+  return Array.from(d.slice(0, 20), x => x.toString(16).padStart(2, "0")).join("") + PUPIL;
+}
+async function joinClass(u, c, code, name) {   // one class for a pupil: an existing membership stays as it is
+  const ref = doc(db, "members", u.uid);
+  if (!(await getDoc(ref)).exists()) await setDoc(ref, { cid: c.cid, code, teacher: c.teacher, name, joined: serverTimestamp() });
+  localStorage.setItem(CLSKEY, u.uid);
+}
+async function clsGo(first, mine) {
+  if (cls.busy) return;
+  const code = clsCode(cls.code), name = clsName(cls.name), pin = cls.pin.trim(), signed = user;
+  const say = (m, err) => { cls.busy = false; cls.msg = m; cls.err = err !== false; draw(); };
+  if (code.length !== 6) return say("קוד הכיתה הוא 6 אותיות ומספרים. המורה כותב אותו על הלוח.");
+  if (nameKey(name).split(" ").length < 2) return say("כתבו שם פרטי ושם משפחה.");
+  if (name.length > 60) return say("השם ארוך מדי.");
+  if (!signed && pin.length < 6) return say("הקוד הסודי צריך להיות לפחות 6 ספרות או אותיות.");
+  if (!signed && mine === undefined && workHere()) { cls.whose = first; return say("", false); }
+  cls.whose = null; const kept = !signed && mine === false ? snap() : null; if (kept) wipeLocal();
+  cls.busy = true; cls.msg = "רגע…"; cls.err = false; draw();
+  let step = "code", done = false;
+  try {
+    const d = await getDoc(doc(db, "joinCodes", code));
+    if (!d.exists()) { if (kept) Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, v)); return say("אין כיתה עם הקוד הזה. בדקו מול הלוח."); }
+    const c = d.data(); step = "sign";
+    let u = signed;
+    if (!u) {
+      const m = await pupilMail(c.cid, name);
+      if (first) { u = (await createUserWithEmailAndPassword(auth, m, pin)).user; await updateProfile(u, { displayName: name }); }
+      else u = (await signInWithEmailAndPassword(auth, m, pin)).user;
+    }
+    done = true; step = "join"; await joinClass(u, c, code, name);
+    cls.on = false; cls.pin = ""; say("");
+    if (kept) { await syncing; location.reload(); }   // the open page still holds the other one's work in its memory
+  } catch (e) {
+    const k = String(e && e.code || ""); console.warn("benzteach class", step, k);
+    if (kept && !done) Object.entries(kept).forEach(([a, v]) => localStorage.setItem(a, v));
+    if (k.includes("email-already-in-use")) return say("בכיתה הזו כבר יש תלמיד בשם הזה. אם זה אתם, לחצו «כבר נרשמתי». אם לא, הוסיפו שם אמצעי.");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return say("השם או הקוד הסודי לא נכונים. פעם ראשונה כאן? לחצו «פעם ראשונה». שכחתם את הקוד? המורה יכול לתת לכם קוד חדש.");
+    if (k.includes("too-many-requests")) return say("יותר מדי ניסיונות. חכו כמה דקות, או בקשו מהמורה קוד חדש.");
+    if (k.includes("network") || k.includes("unavailable")) return say("אין חיבור לאינטרנט. בדקו ונסו שוב.");
+    if (k.includes("permission-denied") && step === "join") return say("המורה סגר את ההצטרפות לכיתה הזו. בקשו ממנו לפתוח.");
+    say("משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.");
+  }
+}
+function drawCls() {
+  if (!box || !cls.on) return;
+  const f = document.createElement("form"); f.className = "acctcls"; f.style.cssText = "display:grid;gap:6px;margin-top:6px;max-width:300px";
+  const field = (id, label, key, o) => {
+    const l = document.createElement("label"); l.style.cssText = "display:grid;gap:2px;font-size:13px"; l.append(label);
+    const i = document.createElement("input"); i.id = id; i.value = cls[key]; Object.assign(i, o); i.required = true;
+    i.style.cssText = "font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--control);min-width:0;width:100%;box-sizing:border-box";
+    i.oninput = ev => { if (key === "code" && !ev.isComposing && /[א-ת]/.test(i.value)) i.value = clsCode(i.value); cls[key] = i.value; }; l.append(i); f.append(l);
+  };
+  field("btCode", "קוד הכיתה (מהמורה)", "code", { dir: "ltr", maxLength: 8, autocomplete: "off", autocapitalize: "characters", spellcheck: false });
+  if (user && !cls.name) cls.name = user.displayName || "";
+  field("btName", "שם פרטי ושם משפחה", "name", { maxLength: 60, autocomplete: "name" });
+  const btn = (t, first, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.disabled = cls.busy; b.onclick = () => clsGo(first); return b; };
+  const row = document.createElement("span"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+  if (user) { f.prepend(line("מצטרפים עם החשבון של " + (user.displayName || user.email || "") + ". זה לא אתם? לחצו קודם «התנתקות».")); row.append(btn("הצטרפות", false, "acctclsjoin")); }
+  else if (cls.whose !== null) {
+    const go = (t, m, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.onclick = () => clsGo(cls.whose, m); return b; };
+    f.append(line("במחשב הזה יש תרגול שנעשה בלי כניסה. הוא שלכם?")); row.append(go("כן, לצרף אותו", true, "acctmine"), go("לא, להתחיל נקי", false, "acctnotmine"));
+    f.append(row); box.append(f); f.querySelectorAll("input").forEach(i => { i.disabled = true; }); return;
+  }
+  else {
+    field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
+    row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
+  }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
+  f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
+  f.append(row);
+  if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));
+  if (cls.msg) f.append(line(cls.msg, cls.err ? "accterr" : "acctmsg"));
+  box.append(f);
+}
+const line = (t, cls) => { const s = document.createElement("span"); s.className = cls || "acctmsg";
+  s.style.cssText = "display:block;font-size:12px;max-width:300px"; s.textContent = t; return s; };
+function drawMail() {
+  if (!box || !mail.mode || (user && mail.mode !== "confirm")) return;
+  const w = document.createElement("span"); w.className = "acctmail";
+  w.style.cssText = "display:block;margin-top:4px";
+  if (mail.mode === "google") {
+    const g = document.createElement("button"); g.type = "button"; g.className = "acctbtn acctgoogle"; g.textContent = "כניסה עם Google";
+    g.onclick = () => googleIn(mail.draft);
+    const l = document.createElement("button"); l.type = "button"; l.className = "acctbtn acctsendany"; l.textContent = "לא עובד? שלחו לי קישור";
+    l.onclick = () => { l.disabled = true; sendLink(mail.draft, true); };
+    w.append(line("עם המייל הזה נכנסים ישר דרך Google, בלי לחכות לקישור."), g, " ", l);
+  } else if (mail.mode === "sent") {
+    w.append(line("שלחנו קישור למייל הזה"));
+    const a = line(mail.to); a.className = "acctmailto"; a.dir = "ltr";
+    a.style.direction = "ltr"; a.style.unicodeBidi = "isolate"; a.style.textAlign = "right";
+    const from = line("noreply@benz-teach.firebaseapp.com"); from.dir = "ltr"; from.style.textAlign = "right"; from.style.unicodeBidi = "isolate";
+    w.append(a, line("פתחו את המייל במחשב הזה ולחצו על הקישור. לא הגיע? בדקו בספאם. השולח:"), from);
+  } else {
+    if (mail.mode === "confirm") w.append(line("פתחתם את הקישור במכשיר אחר. כתבו שוב את המייל שאליו נשלח הקישור."));
+    const f = document.createElement("form"); f.className = "acctmailform"; f.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+    const i = document.createElement("input"); i.type = "email"; i.id = "btMail"; i.dir = "ltr"; i.autocomplete = "email";
+    i.placeholder = "name@example.com"; i.value = mail.draft; i.required = true;
+    i.style.cssText = "font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--control);min-width:200px";
+    i.oninput = () => { mail.draft = i.value; };
+    const s = document.createElement("button"); s.type = "submit"; s.className = "acctbtn";
+    s.textContent = mail.mode === "confirm" ? "כניסה" : "שלחו לי קישור";
+    f.onsubmit = ev => { ev.preventDefault(); s.disabled = true;
+      (mail.mode === "confirm" ? finishLink(i.value) : sendLink(i.value)); };
+    f.append(i, s); w.append(f);
+  }
+  if (mail.msg) w.append(line(mail.msg, mail.err ? "accterr" : "acctmsg"));
+  box.append(w);
+}
+async function sendLink(email, force) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mail.msg = "כתובת המייל לא תקינה. בדקו ונסו שוב."; mail.err = true; return draw(); }
+  if (!force && isGoogleMail(email)) { mail.mode = "google"; mail.msg = ""; mail.err = false; return draw(); }
+  try {
+    auth.languageCode = "he";
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + cleanUrl(false), handleCodeInApp: true });
+    localStorage.setItem(MAILKEY, JSON.stringify({ email, ts: Date.now() }));
+    mail.mode = "sent"; mail.to = email; mail.msg = ""; mail.err = false;
+  } catch (e) { console.warn("benzteach mail link", e && e.code); mail.msg = mailErr(e, false); mail.err = true; }
+  draw();
+}
+async function finishLink(email) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!mail.link) return draw();
+  if (!email) { mail.mode = "confirm"; mail.msg = ""; return draw(); }
+  try {
+    const cur = auth.currentUser;
+    if (cur && String(cur.email || "").toLowerCase() !== email.toLowerCase()) {
+      // another student is still signed in here: save their progress, sign them out, and start this one clean,
+      // so nothing of theirs is merged into the new account
+      if (!(await saved())) { mail.msg = "אין חיבור כרגע, ולכן ההתקדמות של מי שמחובר כאן עוד לא נשמרה. נסו שוב בעוד רגע."; mail.err = true; mail.mode = "confirm"; return draw(); }
+      await signOut(auth); wipeLocal(); reloadWanted = false;
+    }
+    await signInWithEmailLink(auth, email, mail.link);
+    localStorage.removeItem(MAILKEY); mail.mode = null; mail.msg = ""; mail.link = ""; mail.draft = "";
+    linkPending = false;
+    if (reloadWanted && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+  } catch (e) {
+    const c = String(e && e.code || ""); console.warn("benzteach mail link", c);
+    mail.msg = mailErr(e, true); mail.err = true;
+    if (c.includes("action-code")) { localStorage.removeItem(MAILKEY); mail.mode = "ask"; mail.link = ""; mail.draft = ""; linkPending = false; }
+    else if (c.includes("invalid-email") || c.includes("missing-email")) { localStorage.removeItem(MAILKEY); mail.mode = "confirm"; mail.draft = ""; }
+    else mail.mode = "confirm";
+  }
+  draw();
+}
+async function sync(u, gen) {
+  busy = true;
+  try {
+    const d = await getDoc(doc(db, "progress", u.uid));
+    if (gen !== authGen) return;   // the account changed while this was read: it is someone else's now
+    const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
+    for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+      const v = mergeVal(local[k], cloud[k]);
+      if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
+    }
+    merged = true;
+    // Reload BEFORE pushing (panel 21.12): the page still holds its pre-merge copy in memory, and a save made while
+    // the push waits on the network would write that stale copy over the merged one. The reloaded page pushes.
+    if (changed && !linkPending && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+    await push();
+    if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
+    sessionStorage.removeItem("bt-merged");
+  } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
+  finally { busy = false; }
+}
+onAuthStateChanged(auth, u => {
+  const gen = ++authGen;
+  if (!u || u.uid !== lastUid) { pushed = ""; merged = false; }
+  lastUid = u ? u.uid : null;
+  user = u; draw();
+  if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
+  authKnown(); takeCarried(); moveOn();
+});
+// The site moved to benzteach.com (Benzi 29.12.2026, in two steps). With FORWARD the old address passes every visit on, page for
+// page. A signed-in pupil's work is saved to his account first; a guest's answers travel in the address, after the #, which no
+// server sees, and carry.html takes them in there. Sent again only when they changed. Not saved, or no network: he stays here.
+const FORWARD = false, OLD = "benzih.github.io", NEW = "https://benzteach.com";
+async function moveOn() {
+  if (!FORWARD || location.hostname !== OLD || linkPending) return;
+  const gen = authGen;
+  if (user && !(await saved())) return;
+  if (gen !== authGen) return;
+  let h = location.hash;
+  if (!user && workHere()) {
+    const j = JSON.stringify(snap());
+    if (localStorage.getItem("bt-carried") !== j.length + ":" + sum(j)) {
+      localStorage.setItem("bt-carried", j.length + ":" + sum(j));
+      let bin = ""; for (const c of new TextEncoder().encode(j)) bin += String.fromCharCode(c);
+      h = "#bt=" + btoa(bin).replace(/[+]/g, "-").replace(/[/]/g, "_").replace(/=+$/, "") + (h ? "." + encodeURIComponent(h.slice(1)) : "");
+    }
+  }
+  location.replace(NEW + location.pathname.replace(/^[/]benz-teach(?=[/]|$)/, "") + location.search + h);
+}
+const sum = t => { let x = 5381; for (let i = 0; i < t.length; i++) x = (x * 33 + t.charCodeAt(i)) >>> 0; return x; };
+// Answers that came along while this computer already had some: a guest gets both; a signed-in pupil never gets a guest's.
+function takeCarried() {
+  const c = parse(sessionStorage.getItem("bt-carry") || ""); if (!c) return;
+  sessionStorage.removeItem("bt-carry"); if (user) return;
+  let changed = false;
+  for (const [k, v] of Object.entries(c)) { const w = mergeVal(localStorage.getItem(k), v); if (w !== localStorage.getItem(k)) { localStorage.setItem(k, w); changed = true; } }
+  if (changed && !linkPending) location.reload();
+}
+if (isSignInWithEmailLink(auth, location.href)) {
+  mail.link = location.href; linkPending = true;
+  history.replaceState(history.state, "", cleanUrl(true));   // always: the code never stays in the address bar
+  (async () => {
+    await firstAuth;   // who is signed in on this computer must be known (and their merge started) before deciding
+    const saved = savedMail();
+    if (saved) finishLink(saved); else { mail.mode = "confirm"; draw(); }
+  })();
+}
+// 21.12 (Benzi): a tab left open (home, overnight) must not push its old copy over work done elsewhere meanwhile.
+// After 10 min hidden, or 60 min open with no typing, the cloud is read and merged again before the next push
+// (merged=false holds every push until then); if the cloud brought something new the page reloads once.
+let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0, lastInput = Date.now();
+const STALE_HIDDEN = 10 * 60e3, STALE_IDLE = 60 * 60e3;
+function stale() { return hiddenAt > 0 && Date.now() - hiddenAt >= STALE_HIDDEN; }
+function refresh() {
+  if (!user || !merged) return;
+  merged = false; pushed = ""; hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0; lastInput = Date.now();
+  sessionStorage.removeItem("bt-merged");
+  syncing = sync(user, authGen);
+}
+["keydown", "pointerdown", "input"].forEach(n => addEventListener(n, () => { lastInput = Date.now(); }, true));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (!hiddenAt) hiddenAt = Date.now(); return; }
+  if (stale()) refresh(); else hiddenAt = 0;
+});
+setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - lastInput >= STALE_IDLE) refresh(); }, 60e3);
+setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
+addEventListener("pagehide", push);
+</script>
+
+<style>.say.hint{border-color:var(--hintline)} .qsaybtn{display:inline-block;margin:2px 0 10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--go);border-radius:10px;padding:9px 14px;cursor:pointer} .qsay{border:1px solid var(--go);border-radius:12px;background:var(--bg2);padding:12px 14px;margin:0 0 12px;line-height:1.7} .qsay div+div{margin-top:6px} .qsay{overflow-wrap:anywhere} .qsay .ltr{white-space:normal;overflow-wrap:anywhere;max-width:100%} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--hintline);border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px var(--shade)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid var(--hintline);outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:clamp(380px,38vw,640px);height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px var(--shade)} body.chatopen{padding-bottom:0;padding-left:clamp(380px,38vw,640px)}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.chatback{z-index:9500}</style>
+<script src="chat_any.js?v=5" data-unit="rc2" data-lang="cs"></script>
+<style>
+.ck{color:#c792ea} .cf{color:#7cc4ff} .ct{color:#5eead4} .cs{color:#9be7a0} .cn{color:#f7b267} .cc{color:#8d96c4;font-style:italic}
+.cpanel .edbox{position:relative;display:flex;flex:1 1 auto;min-width:0}
+.cpanel .edlayer{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;pointer-events:none;white-space:pre;direction:ltr;text-align:left;color:var(--text);font-variant-ligatures:none}
+.cpanel .edbox.on textarea.editor{position:relative;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--text)}
+.edlayer .cc{font-style:normal}
+@media(forced-colors:active){.cpanel .edlayer{display:none} .cpanel .edbox.on textarea.editor{color:CanvasText;-webkit-text-fill-color:CanvasText}}
+</style>
+<script src="../../code_color.js?v=1"></script>
+<script>
+// the lesson counts as done when the pupil came to its end, or went on to a practice from it
+(function () {
+  var id = "recursion-1", done = false;
+  function put(k, f) { try { var o = JSON.parse(localStorage.getItem(k) || "{}") || {}; f(o); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+  put("benzteach-last", function (o) { o.t = id; });
+  function seen() { if (!done) { done = true; put("benzteach-seen", function (o) { o[id] = 1; }); } }
+  if (!false) return;
+  addEventListener("scroll", function () { if (scrollY > 200 && scrollY + innerHeight > document.documentElement.scrollHeight - 260) seen(); }, { passive: true });
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('main a[href$=".html"]'); if (a) seen(); });
+})();
+</script>
+<script>
+(function () {
+  var box = document.querySelector("#btAcct"), d = box && box.closest("details"), s = document.getElementById("btWho"); if (!d) return;
+  function look() {
+    var w = box.querySelector(".acctwho"); s.textContent = w ? w.textContent : "כניסה"; s.dir = w && w.dir || "auto";
+    if (box.querySelector("form,input,.accterr")) d.open = true;
+    try { var was = localStorage.getItem("bt-name"), now = w ? (w.textContent.includes("@") ? "-" : w.textContent.trim()) : box.querySelector(".acctmailbtn") ? "" : was || "";
+      if (now !== (was || "")) { if (now) localStorage.setItem("bt-name", now); else localStorage.removeItem("bt-name"); dispatchEvent(new Event("bt-name")); } } catch (e) {}
+  }
+  new MutationObserver(look).observe(box, { childList: true, subtree: true, characterData: true }); look();
+  document.addEventListener("click", function (e) { if (d.open && !d.contains(e.target) && document.contains(e.target) && !box.querySelector("input")) d.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.open) { d.open = false; s.focus(); } });
+})();
+</script>
+</body>
+</html>

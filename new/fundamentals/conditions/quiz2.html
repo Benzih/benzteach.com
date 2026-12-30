@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תנאים — if — תרגול ⭐⭐ · Benz Teach</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<script>
+// before the first paint, so a dark screen never flashes white
+(function () {
+  var r = document.documentElement, m = document.querySelector('meta[name="theme-color"]');
+  function set(t) { if (t === "dark") r.setAttribute("data-theme", "dark"); else r.removeAttribute("data-theme"); m.content = t === "dark" ? "#1B2040" : "#FFFFFF";
+    var b = document.querySelector(".themebtn"); if (b) { b.setAttribute("aria-pressed", t === "dark"); b.title = t === "dark" ? "תצוגה בהירה" : "תצוגה כהה"; b.setAttribute("aria-label", "תצוגה כהה"); } }
+  function get() { try { return localStorage.getItem("bt-theme"); } catch (e) { return null; } }
+  set(get());
+  addEventListener("DOMContentLoaded", function () { set(get());
+    var b = document.querySelector(".themebtn"); if (b) b.onclick = function () { var t = r.getAttribute("data-theme") === "dark" ? "light" : "dark"; try { localStorage.setItem("bt-theme", t); } catch (e) {} set(t); }; });
+  addEventListener("storage", function (e) { if (e.key === "bt-theme") set(e.newValue); });
+})();
+</script>
+
+<script>
+// First of all scripts of the page: a guest's answers that came with him from the old address (moveOn in account_snippet.html).
+(function () {
+  var m = /^#bt=([A-Za-z0-9_-]+)(?:[.](.*))?$/.exec(location.hash); if (!m) return;
+  var rest = ""; try { rest = m[2] ? "#" + decodeURIComponent(m[2]) : ""; } catch (e) {}
+  history.replaceState(history.state, "", location.pathname + location.search + rest);
+  if (document.referrer.indexOf("https://benzih.github.io/") !== 0) return;   // from nowhere else: a link must not put answers here
+  try {
+    var bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var o = JSON.parse(new TextDecoder().decode(u)), c = {}, k, n = 0, here = false;
+    for (k in o) if (k.indexOf("benzteach-") === 0 && typeof o[k] === "string") { c[k] = o[k]; n++; }
+    if (!n) return;
+    for (i = 0; i < localStorage.length; i++) if (localStorage.key(i).indexOf("benzteach-") === 0) here = true;
+    if (here) sessionStorage.setItem("bt-carry", JSON.stringify(c)); else for (k in c) localStorage.setItem(k, c[k]);
+  } catch (e) {}
+})();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:var(--go);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:var(--go);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:var(--inset);border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:var(--inset);border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:var(--inset);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:var(--go);border:none;color:var(--on-go);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:var(--inset);border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:var(--inset);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px var(--shade)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px var(--shade)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px var(--shade)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:var(--inset);border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:var(--inset)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:var(--bad)}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:var(--back-soft)}100%{background:var(--inset)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:var(--inset);border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:var(--go);transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:var(--card);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:var(--go);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:var(--go)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:var(--inset);border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.tmeter{margin:4px 0 12px} .tmeter .mtxt{font-size:14px;color:var(--muted);margin-bottom:5px} .tmeter .mbar{height:10px;border-radius:6px;background:var(--inset);border:1px solid var(--line);overflow:hidden} .tmeter .mbar>i{display:block;height:100%;width:0;border-radius:6px;background:var(--go);transition:width .5s} .tmeter.full .mbar>i{background:var(--base)} .tmeter.full .mtxt{color:var(--base);font-weight:700} .tmeter a{color:var(--go)}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
+.say.go{border-color:var(--go)} .say.wrong{border-color:var(--bad)}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:var(--on-ok);border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.ffb{margin-top:8px;background:var(--bad-soft);border:1px solid var(--bad);border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:var(--inset);border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:var(--bad);opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
+.fpanel{max-width:900px;margin:0 auto}
+.tgroup{width:100%;text-align:center;color:var(--muted);font-size:13px;margin:6px 0 2px}
+.st{color:#9be7a0}
+.tscroll{overflow-x:auto;margin:10px 0}
+table.trace{border-collapse:collapse;width:100%;table-layout:fixed;font-family:"JetBrains Mono",monospace;font-size:13px;font-variant-ligatures:none}
+.code,pre.cfill,.outin,input.cond{font-variant-ligatures:none}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;overflow-wrap:anywhere}
+table.trace th{color:var(--muted);font-weight:600;font-size:11px;line-height:1.3}
+table.trace tr.init td{color:var(--muted)} table.trace tr.ok td{background:var(--base-soft)}
+table.trace td.yes{color:var(--base)} table.trace td.no{color:var(--bad)}
+table.trace input.num{width:100%;max-width:56px;box-sizing:border-box;padding:4px 2px}
+table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
+.bsel{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px;font:inherit;font-size:13px;direction:ltr}
+.badc{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad-soft)}
+.outq{margin:10px 0}
+.outin{width:min(100%,320px);background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:7px 9px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.alts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
+pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
+pre.cfill input.num{width:46px}
+.finish{background:var(--base-soft);border:1px solid var(--base);border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:center;line-height:1.8}
+.finish .outin{display:block;margin:8px auto;width:100%;max-width:260px;box-sizing:border-box}
+.fcode{font-family:"JetBrains Mono",monospace;font-size:28px;letter-spacing:3px;font-weight:700;margin:6px 0;color:var(--base);user-select:all}
+.fnote{color:var(--muted);font-size:14px}
+input.cond{width:min(60vw,190px);background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
+pre.cfill select{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+.topnav .acct{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px} .acctcls{flex:1 0 100%}
+.acctshort{display:none} @media(max-width:600px){.acctlong{display:none} .acctshort{display:inline}}
+.acctbtn{background:var(--inset);border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.acctname{opacity:.85}
+.accterr{color:var(--bad);font-size:12px;max-width:260px}
+.cpanel{max-width:900px;margin:0 auto}
+.cpanel .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.cpanel .parts{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.cpanel .langsw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 4px}
+.cpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
+.cpanel .sigline{margin:8px 0;line-height:1.6} .cpanel .sigline code{background:var(--inset);padding:2px 6px;border-radius:6px}
+.cpanel .ltr{direction:ltr;unicode-bidi:isolate;font-family:"JetBrains Mono",monospace}
+.cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:var(--inset);color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
+.cpanel .row{display:flex;gap:14px;align-items:center;margin-top:10px}
+.cpanel .res table.trace td{direction:ltr}
+.cpanel .card.full{position:fixed;inset:0;z-index:9000;border-radius:0;margin:0;overflow:auto;display:flex;flex-direction:column;padding:14px 18px}
+.cpanel .card.full textarea.editor{flex:1 1 auto;min-height:55vh;font-size:19px;resize:none}
+.cpanel .card.full .res{max-height:30vh;overflow:auto}
+body.bt-full{overflow:hidden}
+.cpanel .exl{direction:ltr;unicode-bidi:isolate;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 2px;overflow-wrap:anywhere}
+.cpanel .task code.ltr{background:var(--inset);padding:1px 5px;border-radius:5px;font-size:.92em}
+.cpanel #sig,.cpanel .say .ltr{display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
+.cpanel .res table.trace td.ltr{white-space:normal}
+.lpanel{max-width:900px;margin:0 auto}
+.lpanel .lcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 14px;line-height:1.7}
+.lpanel .lcard h2{margin:0 0 8px;font-size:22px}
+.lpanel .lcard p .ltr,.lpanel .lcard .what .ltr,.lpanel .lcard .fb .ltr{white-space:normal;display:inline-block;max-width:100%;vertical-align:bottom} .lpanel .lcard td .ltr{white-space:normal}
+.lpanel .langsw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 14px}
+.lpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
+.lpanel pre.cfill{line-height:1.6;white-space:pre;overflow-x:auto;overflow-wrap:normal}
+.lpanel .qcard .tt{font-weight:700;margin-bottom:6px}
+.say.hint{border-color:var(--hintline)} .qsaybtn{display:inline-block;margin:2px 0 10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--go);border-radius:10px;padding:9px 14px;cursor:pointer} .qsay{border:1px solid var(--go);border-radius:12px;background:var(--bg2);padding:12px 14px;margin:0 0 12px;line-height:1.7} .qsay div+div{margin-top:6px} .qsay{overflow-wrap:anywhere} .qsay .ltr{white-space:normal;overflow-wrap:anywhere;max-width:100%} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--hintline);border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px var(--shade)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid var(--hintline);outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:clamp(380px,38vw,640px);height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px var(--shade)} body.chatopen{padding-bottom:0;padding-left:clamp(380px,38vw,640px)}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.lpanel .fb{margin-top:8px}
+table.cxt{font-family:inherit;table-layout:auto} table.cxt td{padding:6px} table.cxt td,table.cxt th{word-break:normal;overflow-wrap:normal}
+.lpanel .order{text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px}
+@media(max-width:480px){.lpanel pre.cfill{font-size:11.5px;padding:10px 8px} .lpanel .lcard{padding:14px 12px} table.cxt{font-size:12.5px} table.cxt td,table.cxt th{padding:5px 3px} table.cxt td.ltr{white-space:nowrap} .lpanel .order{font-size:11.5px}}
+body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code="cs"]{display:none}
+.cpanel .given{direction:ltr;text-align:left;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;background:#141936;border:1px dashed var(--line);border-bottom:none;border-radius:12px 12px 0 0;padding:8px 12px;user-select:none;-webkit-user-select:none;cursor:not-allowed;font-variant-ligatures:none}
+.cpanel .given .gcm{color:#8fa0c8} .cpanel .given .gl{color:var(--text);white-space:pre}
+.cpanel .given + * textarea.editor,.cpanel .given + textarea.editor{border-top-left-radius:0;border-top-right-radius:0}
+.lpanel code.ltr,.task code.ltr,.lpanel .opt .ltr{font-family:'JetBrains Mono',monospace;font-size:.94em} .lpanel .opt .ltr{white-space:normal;overflow-wrap:anywhere}
+</style>
+<style>
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.backbtn:hover{border-color:var(--go)} header .backrow{text-align:start}
+.resetline{margin-top:28px;text-align:center} .resetline .linkbtn{min-height:44px;padding:0 14px} .resetline .linkbtn.sure{color:var(--bad);font-weight:700}
+footer a{display:inline-block;padding:12px 4px}
+.topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
+@media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
+</style>
+<style>
+html body.oneq:has(main) header{max-width:720px;padding-bottom:0} body.oneq main.lpanel{max-width:720px;padding-top:8px} body.oneq header .sub,body.oneq #score,body.oneq #unitMeter,body.oneq #finish,body.oneq .oldnext{display:none} body.qend #unitMeter{display:block!important;margin-top:16px} body.qend #finish{display:block!important;margin-top:16px}
+.oneq .backrow{display:flex;justify-content:space-between;align-items:center;gap:12px} #qn{color:var(--muted);font-size:15px} .oneq .backbtn{margin:0}
+.oneq h1{font-size:17px;font-weight:500;margin:0} .qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap} .qhead .langsw{margin:0;padding:0;display:flex;gap:8px} .qhead .langsw .muted{display:none} .qhead .tab{min-height:36px;padding:4px 14px;font-size:14px}
+#segs{display:flex;gap:6px;margin:0 0 8px} #segs button{flex:1;min-width:0;border:0;background:none;padding:12px 0;cursor:pointer} #segs i{display:block;height:8px;border-radius:8px;background:var(--line)} #segs .ok i{background:var(--base)} #segs .no i{background:var(--hintline)} #segs .at i{background:var(--go)}
+.oneq .qcard{background:none;border:0;padding:0;margin:0} .oneq .qcard .tt{font-size:21px;font-weight:700;line-height:1.35;margin:0 0 12px;color:var(--text)} .oneq pre.cfill{border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.oneq .opt{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px} .opt .ol{color:var(--muted);font-weight:500;flex:none} .oneq .opt.sel{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go);background:var(--go-soft)} .opt.sel .ol{color:var(--go)}
+.oneq .qsaybtn{border:0!important;background:none!important;padding:0!important;margin:6px 0 0!important;font-weight:500;min-height:44px} .oneq .fb{margin-top:12px}
+.qfoot{margin-top:16px} .qfoot .btn[hidden]{display:none!important} .oneq .opt:disabled{opacity:1} .lpanel.lpanel .opt.bad:disabled{color:var(--text);opacity:1} .oneq .say.hint.fb{font-size:17px;line-height:1.55} body.qend main.lpanel{display:flex;flex-direction:column} .qend #unitMeter{order:5} .qend #finish{order:6} .qend .qfoot{order:7} .qend footer{order:8}
+.qfoot .btn:disabled,.qfoot .btn:disabled:hover{filter:none;background:var(--line);color:var(--muted);border-color:transparent;cursor:default;opacity:1}
+.sronly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .qdone{text-align:center;padding:8px 0} .qdone h2{font-size:26px;margin:14px 0} .big{width:88px;height:88px;border-radius:50%;background:var(--base-soft);color:var(--base);display:grid;place-items:center;margin:8px auto 0} .big svg{width:44px;height:44px;stroke-width:2.6}
+@media(min-width:701px){body.oneq:not(.chatopen):not(.qend) .qfoot{position:sticky;bottom:0;z-index:20;background:var(--bg);padding:12px 0 16px}}
+@media(max-width:700px){html:has(body.oneq){scroll-padding-bottom:110px} body.oneq{padding-bottom:calc(92px + env(safe-area-inset-bottom))} .qfoot{position:fixed;inset-inline:0;bottom:0;z-index:20;margin:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))} body.chatopen .qfoot{position:static;border:0;background:none;padding:12px 0}}
+</style>
+<style>
+#today{display:grid;gap:16px} .pcol{max-width:720px;margin:0 auto;padding:8px 16px 40px;display:grid;gap:16px} .phead{padding:12px 0 0} .phead .sub,.quiet{color:var(--muted);font-size:15px;margin:4px 0 0}
+.hd{max-width:720px;padding:20px 16px 4px} .psub{font-size:18px;margin:8px 0 -6px;font-weight:500}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px} .pcard.flat{padding:4px 16px;gap:0} .pcard p{margin:4px 0 0} .pcard h2{margin:0;font-size:22px;line-height:1.3}
+.pcard strong{font-weight:500} .pcard.now{border-inline-start:4px solid var(--go);padding:20px 16px} .tag{justify-self:start;background:var(--go-soft);color:var(--go);font-size:14px;font-weight:500;border-radius:8px;padding:4px 10px}
+.wide{width:100%} .pbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden} .pbar i{display:block;height:100%;border-radius:8px;background:var(--go)} .full .pbar i{background:var(--base)}
+.psteps{margin:0;padding:0;list-style:none} .psteps li+li{border-top:1px solid var(--line)} .psteps a{display:flex;align-items:center;gap:12px;min-height:52px;color:var(--text);text-decoration:none} .psteps a:hover{color:var(--go)}
+.psteps .n{margin-inline-start:auto;color:var(--muted);font-size:14px;font-weight:400;white-space:nowrap} .psteps .cur a{font-weight:500}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--control);display:grid;place-items:center;flex:none} .done .dot,.okdot{background:var(--base);border-color:var(--base);color:var(--on-ok)} .dot svg,.okdot svg{width:16px;height:16px;stroke-width:3} .cur .dot{border-color:var(--go);box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 12px var(--go)}
+.okdot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}
+.prow{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;color:var(--text);text-decoration:none} .prow+.prow{border-top:1px solid var(--line)} .prow .pt{flex:1;min-width:0;display:grid} .prow .quiet{margin:0} .prow>svg{color:var(--go);width:20px;height:20px} .prow:hover strong{color:var(--go)} .pc{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.nums{grid-template-columns:repeat(3,1fr);text-align:center;gap:0} .nums div+div{border-inline-start:1px solid var(--line)} .nums strong{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.topicline{gap:10px} .tl{display:flex;justify-content:space-between;align-items:center;gap:12px} .tl .quiet{margin:0} .tl a{font-weight:500;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.who{display:flex;align-items:center;gap:16px;min-height:96px;width:100%;text-align:start;font:inherit;color:var(--text);text-decoration:none;cursor:pointer} .who:hover{border-color:var(--go)} .who .ico2{width:52px;height:52px;border-radius:14px;background:var(--go-soft);color:var(--go);display:grid;place-items:center;flex:none} .who strong{display:block;font-size:20px;font-weight:700} .who>svg{margin-inline-start:auto;color:var(--go)}
+#pupilWays{display:grid;gap:10px} #pupilWays[hidden]{display:none}
+.subjects{display:grid;grid-template-columns:1fr 1fr;gap:12px} .subjects a{min-height:84px;align-content:center;gap:0;color:var(--text);text-decoration:none} .subjects a:hover{border-color:var(--go)}
+.landing{display:none} body.stranger .landing{display:grid;gap:16px} body.stranger #today{display:none}
+.ptopic{scroll-margin-top:76px;gap:12px;align-content:start} .ptopic>p{color:var(--muted);margin:-6px 0 0;font-size:16px;line-height:1.5} .ptopic details{border-top:1px solid var(--line);margin-bottom:-8px} .ptopic summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--go);font-weight:500;list-style:none} .ptopic summary::-webkit-details-marker{display:none} .ptopic summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)} .ptopic details[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.pfoot{text-align:center;padding:8px 0 24px} .pfoot a{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:900px){.pcol.twocol{max-width:1100px;grid-template-columns:1fr 1fr;align-items:start} .hd.widehd{max-width:1100px} body.stranger .pcol{max-width:880px} body.stranger .hd{max-width:880px} .landing .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px} .subjects{grid-template-columns:repeat(4,1fr)}}
+.landing .pair{display:grid;gap:16px} .landing .quiet{margin:0}
+</style>
+<style>
+:root{--bg:#F6F7FB;--bg2:#FFFFFF;--card:#FFFFFF;--line:#E3E6F0;--control:#858BA8;--text:#1B1F3B;--muted:#5A6080;--go:#4F5BD5;--go-soft:#EEF0FC;--on-go:#FFFFFF;--back:#8A5A12;--back-soft:#FBF3E4;--base:#16794B;--base-soft:#E7F5EE;--on-ok:#FFFFFF;--wait:#7A3FB8;--bad:#C5304A;--bad-soft:#FCEDF0;--hintc:#8A5A12;--hint-soft:#FBF3E4;--hintline:#B7791F;--inset:#F1F3FA;--fn:#1B1F3B;--shade:rgba(27,31,59,.10);color-scheme:light}
+:root[data-theme="dark"]{--bg:#10132A;--bg2:#1B2040;--card:#1B2040;--line:#30365F;--control:#7A82B0;--text:#EEF0FF;--muted:#A9AFD6;--go:#A3ABFF;--go-soft:#2A3060;--on-go:#10132A;--back:#F2B84B;--back-soft:#3A3022;--base:#5FD9A0;--base-soft:#173A2E;--on-ok:#0C2219;--wait:#C9A2FF;--bad:#FF8FA3;--bad-soft:#42222F;--hintc:#F2C46E;--hint-soft:#382E1F;--hintline:#D9A441;--inset:#151936;--fn:#EEF0FF;--shade:rgba(0,0,0,.40);color-scheme:dark}
+.code,pre.cfill,pre.code,.exl,details.api .exl,.cpanel .exl,.cpanel .given,textarea.editor,.cpanel textarea.editor,.edbox,.edlayer,.lpanel .order.code{--text:#E8EAF6;--muted:#A5ABD6;--line:#3A4070;--go:#A3ABFF;--go-soft:rgba(163,171,255,.20);--back:#FFB95C;--back-soft:rgba(255,185,92,.18);--base:#5FD9A0;--base-soft:rgba(95,217,160,.18);--inset:#232849;--bg2:#232849;--bad:#FF8FA3;--hintc:#F2C46E;color:var(--text)}
+.code,pre.cfill,.exl,details.api .exl,.cpanel .exl,.cpanel .given,.edbox,.cpanel textarea.editor{background:#14182F}
+.cpanel .edbox.on textarea.editor{background:transparent} .cpanel .edbox{border-radius:12px} html .cpanel .card .edwrap,html .cpanel .edwrap{background:#14182F;border-radius:12px;overflow:hidden} html .cpanel .edwrap .edbox{border-radius:0} html .cpanel .edwrap .gutter{border-color:#3A4070;color:#A5ABD6}
+html{background:var(--bg)}
+body{background:var(--bg);font-size:17px;line-height:1.5;padding-bottom:0}
+h1{font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:0;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
+h1 span,.topnav .brand{background:none;color:inherit;-webkit-text-fill-color:currentColor}
+header{text-align:start;max-width:1100px;margin:0 auto;padding:16px 16px 6px} header .sub{font-size:16px;max-width:70ch}
+main.lpanel,main.fpanel,main.cpanel{padding-inline:16px} body:has(main.lpanel) header,body:has(main.fpanel) header,body:has(main.cpanel) header{max-width:900px}
+:is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.crumbs{display:none}
+.topnav{position:sticky;top:0;z-index:40;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:0 16px;min-height:60px;background:var(--card);backdrop-filter:none;border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:700;font-size:20px;margin:0;margin-inline-end:16px;color:var(--text);white-space:nowrap} .topnav .brand b{color:var(--go);margin-right:.25em}
+.topnav a.sec{display:inline-flex;align-items:center;text-decoration:none;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;color:var(--muted);font-weight:500} .topnav a.sec svg{width:22px;height:22px}
+.topnav a.sec:hover{background:var(--inset)} .topnav a.sec.on{background:var(--go-soft);color:var(--go)}
+.skn{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.themebtn{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}
+.themebtn:hover{background:var(--inset);color:var(--text)} .themebtn .sun,.themebtn .todark{display:inline} .themebtn .moon,.themebtn .tolight{display:none}
+.themebtn .sun{display:none}.themebtn .moon{display:inline} [data-theme="dark"] .themebtn .sun,[data-theme="dark"] .themebtn .tolight{display:inline} [data-theme="dark"] .themebtn .moon,[data-theme="dark"] .themebtn .todark{display:none}
+.acctmenu{position:relative} .acctmenu>summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:var(--go);font-weight:500;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .acctmenu>summary::-webkit-details-marker{display:none} .acctmenu>summary:hover{background:var(--go-soft)}
+.acctmenu .acct{position:absolute;inset-inline-end:0;top:52px;width:min(340px,calc(100vw - 24px));margin:0;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px var(--shade);font-size:16px;max-height:calc(100dvh - 90px);overflow:auto}
+.acctmenu .acctbtn{justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--control);background:var(--card);color:var(--go);font-weight:500;font-size:16px} .acctmenu .acctbtn:hover{border-color:var(--go)}
+.acctmenu .acctname{white-space:normal;overflow-wrap:anywhere} .acctmenu .acctwho{white-space:normal!important;overflow-wrap:anywhere} .acctmenu>summary{direction:rtl} .acctmenu .acctlong{display:inline} .acctmenu .acctshort{display:none} .acctmenu .acct span[style],.acctmenu .acct form[style]{max-width:none!important} .acctmenu .acctmsg,.acctmenu .accterr{font-size:14px!important;line-height:1.5}
+.acctmenu input{border-color:var(--control)!important;background:var(--card);color:var(--text);min-height:48px;border-radius:12px!important}
+.backbtn{border:0;background:none;color:var(--go);padding:0;margin:0 0 2px;font-weight:500} .backbtn:hover{text-decoration:underline}
+.card,.lpanel .lcard,.panel,.topic,.cpanel .card,.rule{border-radius:16px;box-shadow:none}
+.btn{min-height:44px;border-radius:12px;border-color:var(--control);color:var(--go);background:var(--card)} .btn:hover{transform:none;border-color:var(--go);background:var(--go-soft)}
+.btn.main{background:var(--go);color:var(--on-go);font-weight:500;min-height:48px;padding:10px 20px} .btn.main:hover{background:var(--go);filter:brightness(1.08)} a.btn{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none}
+.btn.mini{min-height:36px}
+.tab{min-height:44px;background:var(--card);border-color:var(--control);color:var(--text)} .tab.on{background:var(--go-soft);border-color:var(--go);color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.opt{min-height:52px;border:1px solid var(--control);border-radius:12px;background:var(--card);padding:10px 16px} .opt:hover{border-color:var(--go)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{opacity:1;border-color:var(--hintline);background:var(--hint-soft)}
+.say,.what,.task,.whatq{border-right-width:0;border-radius:12px} .say{background:var(--inset)} .say.hint{background:var(--hint-soft)} .say.go,.say.base{background:var(--base-soft)} .say.wrong{background:var(--bad-soft)}
+.task,.whatq,.what{background:var(--card);border:1px solid var(--line)} .task b{color:inherit}
+.say.done{border-color:var(--text)} .qsaybtn{border-color:var(--control)!important;color:var(--go)!important;min-height:44px} .qsay{border-color:var(--line)!important;background:var(--inset)!important}
+input.num,.outin,.bsel,input.cond,.ctrl input{border-color:var(--control);background:var(--card)} pre.cfill input,pre.cfill select{background:var(--inset)!important;color:var(--text)}
+.progress,.tmeter .mbar{background:var(--line);border:0;height:8px} .fcode{color:var(--text)}
+.frame{background:var(--card)} .frame.active,.frame.isbase,.frame.returning{box-shadow:0 0 0 3px var(--go-soft)} table.vars td,.depth{background:var(--inset)}
+.finish{border-radius:16px} footer{font-size:15px} footer a{color:var(--go)}
+@media(max-width:700px){
+.topnav{position:static;min-height:56px} .topnav .themebtn span,.topnav .places{display:none!important}
+body.tabbed{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media(min-width:701px){.tabbar{display:none} .topnav .places{display:flex;gap:4px}}
+.tabbar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)} @media(max-width:700px){.tabbar{display:grid;grid-template-columns:repeat(3,1fr)}}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:66px;font-size:14px;color:var(--muted);text-decoration:none} .tabbar a.on{color:var(--go);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="oneq">
+<nav class="topnav" aria-label="ראשי"><a class="brand" dir="ltr" href="../../"><b>Benz</b>Teach</a><span class="places"><a class="sec" href="../../"><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>היום</a><a class="sec on" href="../../topics/" aria-current=page><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>נושאים</a><a class="sec" href="../../mine/"><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>ההתקדמות שלי</a></span><button class="themebtn" type="button"><svg class="skn moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg><svg class="skn sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg><span class="todark">תצוגה כהה</span><span class="tolight">תצוגה בהירה</span></button><details class="acctmenu"><summary id="btWho">כניסה</summary><div class="acct" id="btAcct"></div></details></nav>
+<header>
+  <div class="backrow"><a class="backbtn" href="../#conditions">→ תנאים if</a><span id="qn"></span></div>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">יסודות</a> › <a href="./">תנאים — if</a> › תרגול ⭐⭐</div>
+  <div class="qhead"><h1>תרגול בינוני</h1><div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">הקוד בשפה:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div></div>
+  <div class="sub">בכל שאלה בוחרים תשובה אחת מתוך ארבע. אם טעיתם, מקבלים רמז שמתאים לתשובה שבחרתם ומנסים שוב. אחרי הניסיון השני רואים את התשובה הנכונה והסבר.</div>
+</header>
+<main class="lpanel">
+  <div class="steps" id="score"></div>
+  <div id="segs" role="group" aria-label="השאלות"></div>
+  <div id="quiz"></div>
+  <div class="sronly" id="qlive" role="status"></div>
+  <div class="qfoot"><button class="btn main wide" type="button" id="qgo"></button><a class="btn main wide" id="qnext" href="quiz3.html" hidden>לתרגול קשה</a></div>
+  <footer><a href="./">→ חזרה לשיעור</a> · <a href="../">יסודות</a><div class="resetline"><button class="linkbtn" id="resetAll">איפוס התשובות</button></div></footer>
+<script>
+// the first press asks, the second erases; four seconds later the question is gone
+for (const id of ["resetAll", "resetLv"]) {
+  const b = document.getElementById(id); if (!b) continue;
+  const was = b.textContent; let t = 0;
+  const calm = () => { clearTimeout(t); t = 0; b.textContent = was; b.classList.remove("sure"); };
+  b.addEventListener("click", (e) => {
+    if (t) { calm(); return; }
+    e.stopImmediatePropagation(); e.preventDefault(); b.textContent = "למחוק? לחצו שוב"; b.classList.add("sure"); t = setTimeout(calm, 4000);
+  }, true);
+}
+</script>
+
+</main>
+<script src="unit.js"></script>
+<script>
+"use strict";
+const LKEY = "benzteach-fundamentals-lang", KEY = "benzteach-conditions-level-2";
+const QUIZ = LEVELS[1];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// `code` inside Hebrew text, and an option that is all code, stand left to right
+const span = (s) => `<span class="ltr" dir="ltr">${esc(s)}</span>`;
+const bidi = (s) => /[א-ת]/.test(s) ? String(s).split("`").map((p, i) => (i % 2 ? span(p) : esc(p))).join("") : span(String(s).replace(/`/g, ""));
+let lang = "java"; try { const v = localStorage.getItem(LKEY); if (v === "cs" || v === "java") lang = v; } catch (e) {}
+let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
+// A question answered right can be opened again: another option shows its hint and the pupil finds the answer once more
+// (Benzi TG 29.12.2026 10:36Z: «גם אם התלמיד צדק הוא יוכל לשנות לטעות»). Only on the page: the saved answer and the score stay.
+let peek = {};
+// ans["t" + i] = the first wrong pick of question i: its hint is on the page and one more try is open
+const hintOf = (i, k) => { try { return QUIZ[i].h[lang][k] || ""; } catch (e) { return ""; } };
+// «להסביר לי את השאלה» (Benzi TG 29.12.2026 11:08Z): what is asked and how to start, written ahead of time (make_say.py). No sign-in, no answer in it.
+const sayOf = (i) => { try { return QUIZ[i].say[lang] || ""; } catch (e) { return ""; } };
+const sayHtml = (s) => s.split("\n").map((l) => `<div>${l.split("`").map((p, k) => (k % 2 ? `<span class="ltr" dir="ltr">${esc(p)}</span>` : /O\(/.test(p) ? bidi(p) : esc(p))).join("")}</div>`).join("");
+let openSay = {};
+const sayPart = (i) => !sayOf(i) ? "" : `<button type="button" class="qsaybtn" data-say="${i}" aria-expanded="${!!openSay[i]}">${openSay[i] ? "לסגור את ההסבר" : "לא הבנתי, להסביר לי"}</button>${openSay[i] ? `<div class="qsay">${sayHtml(sayOf(i))}</div>` : ""}`;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
+function card(q, i) {
+  const a = ans[i], again = Number.isInteger(peek[i]), done = Number.isInteger(a) && !again, t = again ? peek[i] : ans["t" + i], tried = Number.isInteger(t);
+  const opts = q.opts[lang].map((o, k) => {
+    const cls = again ? (k === t ? " bad" : "") : tried && k === t ? " bad" : !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
+    return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${(done && (a !== q.ans || k === a)) || (!done && tried && k === t) ? " disabled" : ""}><b class="ol">${String.fromCharCode(1488 + k)}.</b> <span>${bidi(o)}</span></button>`;
+  }).join("");
+  const fb = again ? `<div class="say hint fb"><b>זו לא התשובה.</b> ${bidi(hintOf(i, t))}<br><b>מצאו שוב את התשובה הנכונה.</b> הנקודה שלכם נשמרת.</div>` : !done && tried ? `<div class="say hint fb"><b>עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b></div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why[lang])}</div>` + (a === q.ans ? `<div style="margin-top:8px;font-size:15px;color:var(--muted)" class="again">ניחשתם? לחצו על תשובה אחרת, תראו למה היא לא נכונה ותמצאו שוב את הנכונה.</div>` : "");
+  return `<section class="lcard qcard" id="q${i}"><div class="tt" role="heading" aria-level="2">${bidi(q.q[lang])}</div>
+    ${q.code[lang] ? `<pre class="cfill">${esc(q.code[lang])}</pre>` : ""}${opts}${fb}${sayPart(i)}</section>`;
+}
+function draw() {
+  document.querySelectorAll("#langSw [data-lang]").forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  paintQuiz();
+  const answered = QUIZ.filter((q, i) => Number.isInteger(ans[i])).length, right = QUIZ.filter((q, i) => ans[i] === q.ans).length;
+  $("score").textContent = `עניתם על ${answered} מתוך ${QUIZ.length} שאלות · ${right} נכונות` + (answered === QUIZ.length ? (right === QUIZ.length ? " 🏆 מושלם!" : " · אפשר לאפס ולנסות שוב") : "");
+}
+$("quiz").onclick = (e) => {
+  const s = e.target.closest("[data-say]");
+  if (s) { const i = +s.dataset.say; openSay[i] = !openSay[i]; draw(); const n = document.querySelector(`[data-say="${i}"]`); if (n) n.focus({ preventScroll: true }); return; }
+  const b = e.target.closest(".opt[data-q]"); if (!b || b.disabled) return;
+  const i = +b.dataset.q, k = +b.dataset.k;
+  if (Number.isInteger(ans[i])) {
+    if (ans[i] !== QUIZ[i].ans) return;
+    if (k === ans[i]) delete peek[i]; else peek[i] = k;
+    draw(); show(i); return;
+  }
+  if (!go) { sel = k; mark(); return; }
+  sel = null;
+  if (k !== QUIZ[i].ans && !Number.isInteger(ans["t" + i]) && hintOf(i, k)) ans["t" + i] = k; else ans[i] = k;
+  save(); draw(); show(i);
+};
+function show(i) { const fb = document.querySelector(`#q${i} .fb`); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: "nearest" }); }
+$("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; lang = b.dataset.lang; try { localStorage.setItem(LKEY, lang); } catch (e2) {} draw(); };
+$("resetAll").onclick = () => { ans = {}; save(); goTo(0); };
+// One question on the screen (new look, Benzi TG 65282660). The answers, hints and saved keys stay as they were:
+// choosing marks an option, «לבדוק» commits it through the same click handler, «לשאלה הבאה» moves on.
+let at = 0, sel = null, go = false;
+const NQ = QUIZ.length, isDone = (i) => Number.isInteger(ans[i]), firstOpen = () => QUIZ.findIndex((q, i) => !isDone(i));
+at = firstOpen(); if (at < 0) at = NQ;
+const first = () => QUIZ.filter((q, i) => ans[i] === q.ans && !Number.isInteger(ans["t" + i])).length;
+function paintQuiz() {
+  const end = at >= NQ, right = QUIZ.filter((q, i) => ans[i] === q.ans).length;
+  document.body.classList.toggle("qend", end);
+  $("qn").textContent = end ? "" : `שאלה ${at + 1} מתוך ${NQ}`;
+  $("segs").innerHTML = QUIZ.map((q, i) => `<button type="button" data-seg="${i}" class="${i === at ? "at" : isDone(i) ? (ans[i] === q.ans ? "ok" : "no") : ""}"${i === at ? ' aria-current="step"' : ""} aria-label="שאלה ${i + 1}${isDone(i) ? (ans[i] === q.ans ? ", נכונה" : ", לא נכונה") : ""}"><i></i></button>`).join("");
+  $("quiz").innerHTML = !end ? card(QUIZ[at], at) : `<div class="qdone"><div class="big"><svg class="skn" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4 10-10"/></svg></div><h2>סיימת: ${esc(document.querySelector("h1").textContent.trim())}</h2>
+    <div class="pcard nums"><div><strong>${NQ}</strong><span class="quiet">שאלות</span></div><div><strong>${right}</strong><span class="quiet">נכונות</span></div><div><strong>${first()}</strong><span class="quiet">בניסיון ראשון</span></div></div>
+    <p class="quiet">לחיצה על אחד הפסים למעלה פותחת שוב את השאלה.</p></div>`;
+  mark();
+}
+function mark() {   // the chosen option and the one button at the bottom
+  document.querySelectorAll("#quiz .opt").forEach((b) => { const on = +b.dataset.k === sel; b.classList.toggle("sel", on); if (at < NQ && !isDone(at)) b.setAttribute("aria-pressed", String(on)); });
+  const b = $("qgo"), end = at >= NQ, d = !end && isDone(at) && !Number.isInteger(peek[at]);
+  b.hidden = end; $("qnext").hidden = !end; b.dataset.do = d ? "next" : "check";
+  b.textContent = d ? (firstOpen() < 0 && at === NQ - 1 ? "לסיום" : "לשאלה הבאה") : "לבדוק"; b.disabled = !d && sel === null;
+}
+function goTo(i) { at = i; sel = null; peek = {}; draw(); scrollTo(0, 0); }
+$("segs").onclick = (e) => { const b = e.target.closest("[data-seg]"); if (!b) return; const i = +b.dataset.seg; goTo(i); const n = document.querySelector(`[data-seg="${i}"]`); if (n) n.focus({ preventScroll: true }); };
+// the answer's explanation comes into view above the button, also while a hint is still being written; the pupil's own scroll ends it
+function keep(f) {
+  const see = () => { const r = f.getBoundingClientRect(), foot = document.querySelector(".qfoot").getBoundingClientRect(), over = r.bottom + 12 - foot.top; if (over > 0) scrollBy(0, Math.min(over, r.top - 70)); };
+  see(); if (!window.ResizeObserver) return;
+  const o = new ResizeObserver(see), end = () => { o.disconnect(); ["wheel", "touchmove", "keydown"].forEach((k) => removeEventListener(k, end)); };
+  o.observe(f); ["wheel", "touchmove", "keydown"].forEach((k) => addEventListener(k, end, { passive: true }));
+}
+$("qgo").onclick = () => {
+  if ($("qgo").dataset.do === "next") { const o = firstOpen(); goTo(at + 1 < NQ ? at + 1 : o < 0 ? NQ : o); $("qlive").textContent = at < NQ ? $("qn").textContent : "סיימת"; return; }
+  const b = document.querySelector(`#quiz .opt[data-k="${sel}"]`); if (!b) return;
+  go = true; try { b.click(); } finally { go = false; }
+  const f = document.querySelector("#quiz .fb"); $("qlive").textContent = f ? f.textContent : ""; if (f) keep(f);
+};
+window.__QUIZ = QUIZ;
+draw();
+</script>
+<script src="unit_finish.js?v=3"></script>
+<script type="module">
+// Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
+// keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
+// signs in on another computer continues where they stopped. Pages themselves are untouched.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const PRE = "benzteach-";
+const box = document.getElementById("btAcct");
+const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+// Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
+// exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),
+// and for one exercise held on both sides a solved copy beats an unsolved one; anything else keeps this computer's.
+const isMap = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const solved = v => isMap(v) && v.ok === true;
+function mergeVal(local, cloud) {
+  if (local == null) return cloud; if (cloud == null) return local;
+  const a = parse(local), b = parse(cloud);
+  if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
+    for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    return JSON.stringify(out); }
+  if (isMap(a) && isMap(b)) { const out = Object.assign({}, a);
+    for (const k of Object.keys(b)) {
+      if (!(k in out) || out[k] == null) out[k] = b[k];
+      else if (solved(b[k]) && !solved(out[k])) out[k] = b[k];
+    }
+    return JSON.stringify(out) === JSON.stringify(a) ? local : JSON.stringify(out); }
+  return local;
+}
+// merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
+// (the 5 s timer, pagehide) would overwrite the cloud with whatever this computer happens to hold.
+let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
+let linkPending = false, reloadWanted = false, authKnown, busy = false;
+const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
+async function push() {   // true = the cloud holds what this computer holds
+  if (!user || !merged) return false;
+  if (stale()) { refresh(); return false; }   // this tab sat hidden: re-read the cloud before writing over it
+  const s = snap(), j = JSON.stringify(s); if (j === pushed) return true;
+  try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email && user.emailVerified ? { email: user.email } : {}));
+        pushed = j; return true; } catch (e) { console.warn("benzteach sync", e); return false; }
+}
+async function saved() { await syncing; if (await push()) return true; await syncing; return push(); }   // twice: a stale tab first reads the cloud again
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
+async function googleIn(hint) {
+  const p = new GoogleAuthProvider(); p.setCustomParameters(hint ? { login_hint: hint } : { prompt: "select_account" });
+  try { await signInWithPopup(auth, p); mail.mode = null; }
+  catch (e) { const c = String(e && e.code);
+    if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+    if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+    console.warn(e); showErr(); }
+}
+// on a phone the three buttons stand in one row: the first words are hidden there (CSS .acctlong)
+function two(b, long, short) { const l = document.createElement("span"); l.className = "acctlong"; l.textContent = long; b.append(l, short); b.setAttribute("aria-label", long + short); }
+function draw() {
+  if (!box) return;
+  box.textContent = "";
+  const b = document.createElement("button"); b.className = "acctbtn";
+  if (user) {
+    const n = document.createElement("span"); n.className = "acctname";
+    const who = document.createElement("span"); who.className = "acctwho";
+    if (user.displayName) who.textContent = user.displayName.split(" ")[0];
+    else {   // an email-link account has no name: the address, left-to-right, cut with … on a phone
+      who.textContent = isPupil(user) ? cls.name : user.email || ""; who.dir = "ltr";
+      who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
+    }
+    n.append("👤 ", who, " · ההתקדמות נשמרת");
+    b.textContent = "התנתקות";
+    b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
+      if (!merged || !(await saved())) { box.querySelectorAll(".accterr").forEach(x => x.remove()); box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
+      await signOut(auth);
+      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY);   // shared computer: the next student starts clean
+      location.reload(); };
+    box.append(n, b);
+    if (localStorage.getItem(CLSKEY) !== user.uid) {
+      const j = document.createElement("button"); j.className = "acctbtn acctclsbtn"; j.textContent = "הצטרפות לכיתה";
+      j.onclick = () => { cls.on = !cls.on; cls.msg = ""; draw(); };
+      box.append(j);
+    }
+  } else {
+    two(b, "התחברות עם ", "Google");
+    b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
+    b.onclick = () => googleIn();
+    const mb = document.createElement("button"); mb.className = "acctbtn acctmailbtn";
+    two(mb, "התחברות עם ", "מייל");
+    mb.title = "בלי סיסמה: שולחים לכם קישור למייל";
+    mb.onclick = () => { cls.on = false; mail.mode = mail.mode === "ask" || mail.mode === "google" ? null : "ask"; mail.msg = ""; draw(); };
+    const cb = document.createElement("button"); cb.className = "acctbtn acctclsbtn"; two(cb, "כניסה עם ", "קוד כיתה");
+    cb.title = "בלי מייל ובלי Google: הקוד שהמורה נתן, השם שלכם וקוד סודי";
+    cb.onclick = () => { cls.on = !cls.on; cls.msg = ""; cls.whose = null; if (mail.mode !== "confirm") mail.mode = null; draw(); };
+    const w = document.createElement("span"); w.className = "acctshort"; w.textContent = "כניסה:"; w.setAttribute("aria-hidden", "true");
+    box.append(w, b, mb, cb);
+  }
+  drawCls();
+  drawMail();   // also when someone is signed in: a link for another student asks for its address here
+}
+// Email-link sign-in (21.12.2026): Ministry of Education accounts block Google sign-in for outside sites
+// (admin_policy_enforced), so a student can ask for a one-time link by email instead. No password anywhere.
+// MAILKEY holds {email, ts} for an hour; it does NOT start with PRE, so it is never synced to the cloud.
+const MAILKEY = "bt-signin-email", MAIL_TTL = 3600 * 1000;
+const LINK_PARAMS = ["apiKey", "oobCode", "mode", "lang", "continueUrl", "tenantId", "link", "deep_link_id"];
+const mail = { mode: null, msg: "", err: false, to: "", draft: "", link: "" };   // mode: null | ask | google | sent | confirm
+// 24.12 (Benzi: the link lands in spam): addresses that are Google accounts sign in with the Google button at once, no mail.
+// Ministry addresses are NOT here: Google sign-in is blocked for them.
+const GOOGLE_MAIL = ["gmail.com", "googlemail.com", "holon.ort.org.il"];
+const isGoogleMail = e => GOOGLE_MAIL.includes(e.split("@").pop().toLowerCase());
+function cleanUrl(withHash) {
+  const u = new URL(location.href); LINK_PARAMS.forEach(p => u.searchParams.delete(p));
+  return u.pathname + u.search + (withHash ? u.hash : "");
+}
+function savedMail() {   // the address this computer asked a link for, if that was within the hour
+  const v = parse(localStorage.getItem(MAILKEY) || "");
+  const age = v && typeof v.ts === "number" ? Date.now() - v.ts : -1;
+  if (v && typeof v.email === "string" && v.email && age >= 0 && age < MAIL_TTL) return v.email;
+  localStorage.removeItem(MAILKEY); return null;
+}
+function mailErr(e, finishing) {
+  const c = String(e && e.code || "");
+  if (c.includes("invalid-action-code") || c.includes("expired-action-code")) return "הקישור כבר שומש או פג תוקפו — שלחו קישור חדש.";
+  if (c.includes("invalid-email") || c.includes("missing-email"))
+    return finishing ? "המייל לא תואם לקישור. כתבו את אותו המייל שאליו נשלח הקישור." : "כתובת המייל לא תקינה. בדקו ונסו שוב.";
+  if (c.includes("operation-not-allowed") || c.includes("unauthorized-continue-uri") || c.includes("unauthorized-domain"))
+    return "ההתחברות במייל עוד לא הופעלה באתר. ספרו למורה.";
+  if (c.includes("quota-exceeded") || c.includes("too-many-requests")) return "נשלחו יותר מדי קישורים. נסו שוב מאוחר יותר.";
+  if (c.includes("network-request-failed")) return "אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.";
+  return "משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.";
+}
+// Class sign-in (Benzi TG 29.12.2026 11:01Z): Ministry accounts are blocked for outside sites, so a pupil can come in with
+// the class code from the teacher, a name and a secret code of their own. Behind it is a Firebase password account whose
+// address is made from class + name: nobody's mailbox, never mailed. members/{uid} ties the pupil to the class.
+const CLSKEY = "bt-class", PUPIL = "@pupil.benz-teach.firebaseapp.com";
+const isPupil = u => String(u && u.email || "").endsWith(PUPIL);
+const cls = { on: false, msg: "", err: false, code: "", name: "", pin: "", busy: false, whose: null };   // whose: null | true/false = the button that waits for the answer
+const workHere = () => Object.entries(snap()).some(([k, v]) => !/-(lang|seen|last)$/.test(k) && v.length > 6);
+const HEB = Object.fromEntries([..."שנבגקכעיןחלךצמםפ/רדאוהסטזתץ'"].map((h, i) => [h, "ABCDEFGHIJKLMNOPQRSTUVXYZ,.W"[i]]));
+const clsCode = t => [...String(t || "")].map(c => HEB[c] || c).join("").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const clsName = n => String(n || "").normalize("NFC").replace(/\s+/g, " ").trim();
+const nameKey = n => clsName(n).replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+async function pupilMail(cid, name) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("benz-teach|" + cid + "|" + nameKey(name))));
+  return Array.from(d.slice(0, 20), x => x.toString(16).padStart(2, "0")).join("") + PUPIL;
+}
+async function joinClass(u, c, code, name) {   // one class for a pupil: an existing membership stays as it is
+  const ref = doc(db, "members", u.uid);
+  if (!(await getDoc(ref)).exists()) await setDoc(ref, { cid: c.cid, code, teacher: c.teacher, name, joined: serverTimestamp() });
+  localStorage.setItem(CLSKEY, u.uid);
+}
+async function clsGo(first, mine) {
+  if (cls.busy) return;
+  const code = clsCode(cls.code), name = clsName(cls.name), pin = cls.pin.trim(), signed = user;
+  const say = (m, err) => { cls.busy = false; cls.msg = m; cls.err = err !== false; draw(); };
+  if (code.length !== 6) return say("קוד הכיתה הוא 6 אותיות ומספרים. המורה כותב אותו על הלוח.");
+  if (nameKey(name).split(" ").length < 2) return say("כתבו שם פרטי ושם משפחה.");
+  if (name.length > 60) return say("השם ארוך מדי.");
+  if (!signed && pin.length < 6) return say("הקוד הסודי צריך להיות לפחות 6 ספרות או אותיות.");
+  if (!signed && mine === undefined && workHere()) { cls.whose = first; return say("", false); }
+  cls.whose = null; const kept = !signed && mine === false ? snap() : null; if (kept) wipeLocal();
+  cls.busy = true; cls.msg = "רגע…"; cls.err = false; draw();
+  let step = "code", done = false;
+  try {
+    const d = await getDoc(doc(db, "joinCodes", code));
+    if (!d.exists()) { if (kept) Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, v)); return say("אין כיתה עם הקוד הזה. בדקו מול הלוח."); }
+    const c = d.data(); step = "sign";
+    let u = signed;
+    if (!u) {
+      const m = await pupilMail(c.cid, name);
+      if (first) { u = (await createUserWithEmailAndPassword(auth, m, pin)).user; await updateProfile(u, { displayName: name }); }
+      else u = (await signInWithEmailAndPassword(auth, m, pin)).user;
+    }
+    done = true; step = "join"; await joinClass(u, c, code, name);
+    cls.on = false; cls.pin = ""; say("");
+    if (kept) { await syncing; location.reload(); }   // the open page still holds the other one's work in its memory
+  } catch (e) {
+    const k = String(e && e.code || ""); console.warn("benzteach class", step, k);
+    if (kept && !done) Object.entries(kept).forEach(([a, v]) => localStorage.setItem(a, v));
+    if (k.includes("email-already-in-use")) return say("בכיתה הזו כבר יש תלמיד בשם הזה. אם זה אתם, לחצו «כבר נרשמתי». אם לא, הוסיפו שם אמצעי.");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return say("השם או הקוד הסודי לא נכונים. פעם ראשונה כאן? לחצו «פעם ראשונה». שכחתם את הקוד? המורה יכול לתת לכם קוד חדש.");
+    if (k.includes("too-many-requests")) return say("יותר מדי ניסיונות. חכו כמה דקות, או בקשו מהמורה קוד חדש.");
+    if (k.includes("network") || k.includes("unavailable")) return say("אין חיבור לאינטרנט. בדקו ונסו שוב.");
+    if (k.includes("permission-denied") && step === "join") return say("המורה סגר את ההצטרפות לכיתה הזו. בקשו ממנו לפתוח.");
+    say("משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.");
+  }
+}
+function drawCls() {
+  if (!box || !cls.on) return;
+  const f = document.createElement("form"); f.className = "acctcls"; f.style.cssText = "display:grid;gap:6px;margin-top:6px;max-width:300px";
+  const field = (id, label, key, o) => {
+    const l = document.createElement("label"); l.style.cssText = "display:grid;gap:2px;font-size:13px"; l.append(label);
+    const i = document.createElement("input"); i.id = id; i.value = cls[key]; Object.assign(i, o); i.required = true;
+    i.style.cssText = "font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--control);min-width:0;width:100%;box-sizing:border-box";
+    i.oninput = ev => { if (key === "code" && !ev.isComposing && /[א-ת]/.test(i.value)) i.value = clsCode(i.value); cls[key] = i.value; }; l.append(i); f.append(l);
+  };
+  field("btCode", "קוד הכיתה (מהמורה)", "code", { dir: "ltr", maxLength: 8, autocomplete: "off", autocapitalize: "characters", spellcheck: false });
+  if (user && !cls.name) cls.name = user.displayName || "";
+  field("btName", "שם פרטי ושם משפחה", "name", { maxLength: 60, autocomplete: "name" });
+  const btn = (t, first, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.disabled = cls.busy; b.onclick = () => clsGo(first); return b; };
+  const row = document.createElement("span"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+  if (user) { f.prepend(line("מצטרפים עם החשבון של " + (user.displayName || user.email || "") + ". זה לא אתם? לחצו קודם «התנתקות».")); row.append(btn("הצטרפות", false, "acctclsjoin")); }
+  else if (cls.whose !== null) {
+    const go = (t, m, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.onclick = () => clsGo(cls.whose, m); return b; };
+    f.append(line("במחשב הזה יש תרגול שנעשה בלי כניסה. הוא שלכם?")); row.append(go("כן, לצרף אותו", true, "acctmine"), go("לא, להתחיל נקי", false, "acctnotmine"));
+    f.append(row); box.append(f); f.querySelectorAll("input").forEach(i => { i.disabled = true; }); return;
+  }
+  else {
+    field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
+    row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
+  }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
+  f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
+  f.append(row);
+  if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));
+  if (cls.msg) f.append(line(cls.msg, cls.err ? "accterr" : "acctmsg"));
+  box.append(f);
+}
+const line = (t, cls) => { const s = document.createElement("span"); s.className = cls || "acctmsg";
+  s.style.cssText = "display:block;font-size:12px;max-width:300px"; s.textContent = t; return s; };
+function drawMail() {
+  if (!box || !mail.mode || (user && mail.mode !== "confirm")) return;
+  const w = document.createElement("span"); w.className = "acctmail";
+  w.style.cssText = "display:block;margin-top:4px";
+  if (mail.mode === "google") {
+    const g = document.createElement("button"); g.type = "button"; g.className = "acctbtn acctgoogle"; g.textContent = "כניסה עם Google";
+    g.onclick = () => googleIn(mail.draft);
+    const l = document.createElement("button"); l.type = "button"; l.className = "acctbtn acctsendany"; l.textContent = "לא עובד? שלחו לי קישור";
+    l.onclick = () => { l.disabled = true; sendLink(mail.draft, true); };
+    w.append(line("עם המייל הזה נכנסים ישר דרך Google, בלי לחכות לקישור."), g, " ", l);
+  } else if (mail.mode === "sent") {
+    w.append(line("שלחנו קישור למייל הזה"));
+    const a = line(mail.to); a.className = "acctmailto"; a.dir = "ltr";
+    a.style.direction = "ltr"; a.style.unicodeBidi = "isolate"; a.style.textAlign = "right";
+    const from = line("noreply@benz-teach.firebaseapp.com"); from.dir = "ltr"; from.style.textAlign = "right"; from.style.unicodeBidi = "isolate";
+    w.append(a, line("פתחו את המייל במחשב הזה ולחצו על הקישור. לא הגיע? בדקו בספאם. השולח:"), from);
+  } else {
+    if (mail.mode === "confirm") w.append(line("פתחתם את הקישור במכשיר אחר. כתבו שוב את המייל שאליו נשלח הקישור."));
+    const f = document.createElement("form"); f.className = "acctmailform"; f.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+    const i = document.createElement("input"); i.type = "email"; i.id = "btMail"; i.dir = "ltr"; i.autocomplete = "email";
+    i.placeholder = "name@example.com"; i.value = mail.draft; i.required = true;
+    i.style.cssText = "font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--control);min-width:200px";
+    i.oninput = () => { mail.draft = i.value; };
+    const s = document.createElement("button"); s.type = "submit"; s.className = "acctbtn";
+    s.textContent = mail.mode === "confirm" ? "כניסה" : "שלחו לי קישור";
+    f.onsubmit = ev => { ev.preventDefault(); s.disabled = true;
+      (mail.mode === "confirm" ? finishLink(i.value) : sendLink(i.value)); };
+    f.append(i, s); w.append(f);
+  }
+  if (mail.msg) w.append(line(mail.msg, mail.err ? "accterr" : "acctmsg"));
+  box.append(w);
+}
+async function sendLink(email, force) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mail.msg = "כתובת המייל לא תקינה. בדקו ונסו שוב."; mail.err = true; return draw(); }
+  if (!force && isGoogleMail(email)) { mail.mode = "google"; mail.msg = ""; mail.err = false; return draw(); }
+  try {
+    auth.languageCode = "he";
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + cleanUrl(false), handleCodeInApp: true });
+    localStorage.setItem(MAILKEY, JSON.stringify({ email, ts: Date.now() }));
+    mail.mode = "sent"; mail.to = email; mail.msg = ""; mail.err = false;
+  } catch (e) { console.warn("benzteach mail link", e && e.code); mail.msg = mailErr(e, false); mail.err = true; }
+  draw();
+}
+async function finishLink(email) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!mail.link) return draw();
+  if (!email) { mail.mode = "confirm"; mail.msg = ""; return draw(); }
+  try {
+    const cur = auth.currentUser;
+    if (cur && String(cur.email || "").toLowerCase() !== email.toLowerCase()) {
+      // another student is still signed in here: save their progress, sign them out, and start this one clean,
+      // so nothing of theirs is merged into the new account
+      if (!(await saved())) { mail.msg = "אין חיבור כרגע, ולכן ההתקדמות של מי שמחובר כאן עוד לא נשמרה. נסו שוב בעוד רגע."; mail.err = true; mail.mode = "confirm"; return draw(); }
+      await signOut(auth); wipeLocal(); reloadWanted = false;
+    }
+    await signInWithEmailLink(auth, email, mail.link);
+    localStorage.removeItem(MAILKEY); mail.mode = null; mail.msg = ""; mail.link = ""; mail.draft = "";
+    linkPending = false;
+    if (reloadWanted && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+  } catch (e) {
+    const c = String(e && e.code || ""); console.warn("benzteach mail link", c);
+    mail.msg = mailErr(e, true); mail.err = true;
+    if (c.includes("action-code")) { localStorage.removeItem(MAILKEY); mail.mode = "ask"; mail.link = ""; mail.draft = ""; linkPending = false; }
+    else if (c.includes("invalid-email") || c.includes("missing-email")) { localStorage.removeItem(MAILKEY); mail.mode = "confirm"; mail.draft = ""; }
+    else mail.mode = "confirm";
+  }
+  draw();
+}
+async function sync(u, gen) {
+  busy = true;
+  try {
+    const d = await getDoc(doc(db, "progress", u.uid));
+    if (gen !== authGen) return;   // the account changed while this was read: it is someone else's now
+    const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
+    for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+      const v = mergeVal(local[k], cloud[k]);
+      if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
+    }
+    merged = true;
+    // Reload BEFORE pushing (panel 21.12): the page still holds its pre-merge copy in memory, and a save made while
+    // the push waits on the network would write that stale copy over the merged one. The reloaded page pushes.
+    if (changed && !linkPending && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+    await push();
+    if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
+    sessionStorage.removeItem("bt-merged");
+  } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
+  finally { busy = false; }
+}
+onAuthStateChanged(auth, u => {
+  const gen = ++authGen;
+  if (!u || u.uid !== lastUid) { pushed = ""; merged = false; }
+  lastUid = u ? u.uid : null;
+  user = u; draw();
+  if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
+  authKnown(); takeCarried(); moveOn();
+});
+// The site moved to benzteach.com (Benzi 29.12.2026, in two steps). With FORWARD the old address passes every visit on, page for
+// page. A signed-in pupil's work is saved to his account first; a guest's answers travel in the address, after the #, which no
+// server sees, and carry.html takes them in there. Sent again only when they changed. Not saved, or no network: he stays here.
+const FORWARD = false, OLD = "benzih.github.io", NEW = "https://benzteach.com";
+async function moveOn() {
+  if (!FORWARD || location.hostname !== OLD || linkPending) return;
+  const gen = authGen;
+  if (user && !(await saved())) return;
+  if (gen !== authGen) return;
+  let h = location.hash;
+  if (!user && workHere()) {
+    const j = JSON.stringify(snap());
+    if (localStorage.getItem("bt-carried") !== j.length + ":" + sum(j)) {
+      localStorage.setItem("bt-carried", j.length + ":" + sum(j));
+      let bin = ""; for (const c of new TextEncoder().encode(j)) bin += String.fromCharCode(c);
+      h = "#bt=" + btoa(bin).replace(/[+]/g, "-").replace(/[/]/g, "_").replace(/=+$/, "") + (h ? "." + encodeURIComponent(h.slice(1)) : "");
+    }
+  }
+  location.replace(NEW + location.pathname.replace(/^[/]benz-teach(?=[/]|$)/, "") + location.search + h);
+}
+const sum = t => { let x = 5381; for (let i = 0; i < t.length; i++) x = (x * 33 + t.charCodeAt(i)) >>> 0; return x; };
+// Answers that came along while this computer already had some: a guest gets both; a signed-in pupil never gets a guest's.
+function takeCarried() {
+  const c = parse(sessionStorage.getItem("bt-carry") || ""); if (!c) return;
+  sessionStorage.removeItem("bt-carry"); if (user) return;
+  let changed = false;
+  for (const [k, v] of Object.entries(c)) { const w = mergeVal(localStorage.getItem(k), v); if (w !== localStorage.getItem(k)) { localStorage.setItem(k, w); changed = true; } }
+  if (changed && !linkPending) location.reload();
+}
+if (isSignInWithEmailLink(auth, location.href)) {
+  mail.link = location.href; linkPending = true;
+  history.replaceState(history.state, "", cleanUrl(true));   // always: the code never stays in the address bar
+  (async () => {
+    await firstAuth;   // who is signed in on this computer must be known (and their merge started) before deciding
+    const saved = savedMail();
+    if (saved) finishLink(saved); else { mail.mode = "confirm"; draw(); }
+  })();
+}
+// 21.12 (Benzi): a tab left open (home, overnight) must not push its old copy over work done elsewhere meanwhile.
+// After 10 min hidden, or 60 min open with no typing, the cloud is read and merged again before the next push
+// (merged=false holds every push until then); if the cloud brought something new the page reloads once.
+let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0, lastInput = Date.now();
+const STALE_HIDDEN = 10 * 60e3, STALE_IDLE = 60 * 60e3;
+function stale() { return hiddenAt > 0 && Date.now() - hiddenAt >= STALE_HIDDEN; }
+function refresh() {
+  if (!user || !merged) return;
+  merged = false; pushed = ""; hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0; lastInput = Date.now();
+  sessionStorage.removeItem("bt-merged");
+  syncing = sync(user, authGen);
+}
+["keydown", "pointerdown", "input"].forEach(n => addEventListener(n, () => { lastInput = Date.now(); }, true));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (!hiddenAt) hiddenAt = Date.now(); return; }
+  if (stale()) refresh(); else hiddenAt = 0;
+});
+setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - lastInput >= STALE_IDLE) refresh(); }, 60e3);
+setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
+addEventListener("pagehide", push);
+</script>
+
+<style>.say.hint{border-color:var(--hintline)} .qsaybtn{display:inline-block;margin:2px 0 10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--go);border-radius:10px;padding:9px 14px;cursor:pointer} .qsay{border:1px solid var(--go);border-radius:12px;background:var(--bg2);padding:12px 14px;margin:0 0 12px;line-height:1.7} .qsay div+div{margin-top:6px} .qsay{overflow-wrap:anywhere} .qsay .ltr{white-space:normal;overflow-wrap:anywhere;max-width:100%} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--hintline);border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px var(--shade)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid var(--hintline);outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:clamp(380px,38vw,640px);height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px var(--shade)} body.chatopen{padding-bottom:0;padding-left:clamp(380px,38vw,640px)}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.chatback{z-index:9500}</style>
+<script src="chat_any.js?v=5" data-unit="conditio-2" data-lang="java"></script>
+<style>
+.ck{color:#c792ea} .cf{color:#7cc4ff} .ct{color:#5eead4} .cs{color:#9be7a0} .cn{color:#f7b267} .cc{color:#8d96c4;font-style:italic}
+.cpanel .edbox{position:relative;display:flex;flex:1 1 auto;min-width:0}
+.cpanel .edlayer{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;pointer-events:none;white-space:pre;direction:ltr;text-align:left;color:var(--text);font-variant-ligatures:none}
+.cpanel .edbox.on textarea.editor{position:relative;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--text)}
+.edlayer .cc{font-style:normal}
+@media(forced-colors:active){.cpanel .edlayer{display:none} .cpanel .edbox.on textarea.editor{color:CanvasText;-webkit-text-fill-color:CanvasText}}
+</style>
+<script src="../../code_color.js?v=1"></script>
+<script>
+// the lesson counts as done when the pupil came to its end, or went on to a practice from it
+(function () {
+  var id = "conditions", done = false;
+  function put(k, f) { try { var o = JSON.parse(localStorage.getItem(k) || "{}") || {}; f(o); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+  put("benzteach-last", function (o) { o.t = id; });
+  function seen() { if (!done) { done = true; put("benzteach-seen", function (o) { o[id] = 1; }); } }
+  if (!false) return;
+  addEventListener("scroll", function () { if (scrollY > 200 && scrollY + innerHeight > document.documentElement.scrollHeight - 260) seen(); }, { passive: true });
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('main a[href$=".html"]'); if (a) seen(); });
+})();
+</script>
+<script>
+(function () {
+  var box = document.querySelector("#btAcct"), d = box && box.closest("details"), s = document.getElementById("btWho"); if (!d) return;
+  function look() {
+    var w = box.querySelector(".acctwho"); s.textContent = w ? w.textContent : "כניסה"; s.dir = w && w.dir || "auto";
+    if (box.querySelector("form,input,.accterr")) d.open = true;
+    try { var was = localStorage.getItem("bt-name"), now = w ? (w.textContent.includes("@") ? "-" : w.textContent.trim()) : box.querySelector(".acctmailbtn") ? "" : was || "";
+      if (now !== (was || "")) { if (now) localStorage.setItem("bt-name", now); else localStorage.removeItem("bt-name"); dispatchEvent(new Event("bt-name")); } } catch (e) {}
+  }
+  new MutationObserver(look).observe(box, { childList: true, subtree: true, characterData: true }); look();
+  document.addEventListener("click", function (e) { if (d.open && !d.contains(e.target) && document.contains(e.target) && !box.querySelector("input")) d.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.open) { d.open = false; s.focus(); } });
+})();
+</script>
+</body>
+</html>

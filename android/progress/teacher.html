@@ -348,7 +348,7 @@ pre.bleed{border-radius:0;border-inline-width:0} .opts2{display:grid;grid-templa
 .stg .txt{flex:1;line-height:1.5}
 /* phone: nothing may be wider than the screen (Benzi TG 18.12 06:24Z — the page scrolled sideways: a long rubric <select>
    and a stage name with one long English word pushed it to 837 px on a 373 px screen) */
-.stg .txt{min-width:0;overflow-wrap:anywhere} .pcols>*,.pcol,.psec,.tdet,.trow,.tms{min-width:0}
+.stg .txt{min-width:0;overflow-wrap:anywhere} @media(max-width:560px){.stg:has(.xpbtn){flex-wrap:wrap} .stg .xpbtn,.stg:has(.xpbtn) .exbtn{order:9;flex:1 1 40%;justify-content:center;text-align:center}} .pcols>*,.pcol,.psec,.tdet,.trow,.tms{min-width:0}
 #pApp select{max-width:100%;min-width:0;text-overflow:ellipsis} #pApp{overflow-wrap:anywhere}
 /* iPhone (Safari) laid the page out wider than the screen where Chrome did not (Benzi TG 18.12 06:24Z, 06:42Z): hold every box to the screen */
 html,body{max-width:100%;overflow-x:hidden} @supports (overflow:clip){html,body{overflow-x:clip}}
@@ -590,6 +590,7 @@ const ready = l => l.filter(x => x.s === "ready").length;
 // word order does not matter: a Drive folder is «surname first», a Google name is «first last» (Gili's class, 16.12)
 const normName = s => str(s, 80).replace(/\s+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
 
+const EXPLAIN = [["Recycler", "recyclerview"]];   // [what the element's name says, page], from explain/*.py
 // one list block (stages or learned), shared by both columns
 function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix, onExam) {
   items.forEach((x, i) => {
@@ -601,6 +602,10 @@ function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max,
     row.append(sel, txt);
     if (onExam && x.s === "ready") {        // Benzi TG 29.12.2026 08:57Z: «בחן אותי» appears once the element is «מוכן לבחינה»
       const ex = el("button", "chatbtn exbtn", "🎓 בחן אותי"); ex.type = "button"; ex.onclick = () => onExam(x, row); row.append(ex);
+    }
+    if (onExam) {      // Benzi TG 31.12.2026 00:02 IL: a button beside every element with its explanation (the slides of ../explain/)
+      const xp = EXPLAIN.find(e => new RegExp(e[0], "i").test(x.t));
+      if (xp) { const a = el("a", "btn mini xpbtn", "📖 הסבר"); a.href = "../explain/" + xp[1] + ".html"; a.setAttribute("aria-label", "הסבר על " + x.t); row.append(a); }
     }
     row.append(del); col.append(row);
   });

@@ -29,6 +29,9 @@
   const act = (x) => (x.full ? "לחזור על הנושא" : x.begun ? "להמשיך מכאן" : "להתחיל");
   const goal = (x) => href(x.steps[x.now < 0 ? 0 : x.now]);
 
+  // a teacher's own way in, first on the home page ("uid:1" = also the project tracker of all the pupils)
+  const teacher = () => raw("bt-teacher");
+  const teachCard = () => `<section class="pcard now"><span class="tag">מורה</span><h2>הכיתות שלי</h2><p class="quiet">קוד לכיתה, משימות, והתקדמות התלמידים</p><a class="btn main wide" href="${UP}teach/">לכיתות שלי</a>${/:1$/.test(teacher()) ? `<a class="btn wide" href="${UP}android/progress/teacher.html">מעקב פרויקטים, כיתה י״ב</a>` : ""}</section>`;
   const joined = () => !!raw("bt-class");
   const joinCard = () => (joined() ? "" : `<section class="pcard"><div><strong>יש לך קוד כיתה?</strong><p class="quiet">עם הקוד המורה רואה את ההתקדמות שלך.</p></div><button class="btn wide" type="button" data-join>להצטרף לכיתה</button></section>`);
 
@@ -54,8 +57,13 @@
   function today(box) {
     const L = all(), last = read("benzteach-last").t, name = raw("bt-name"), hi = name === "-" ? "" : name;
     const open = L.filter((x) => x.begun && !x.full), x = open.find((o) => o.t.id === last) || open[0];
-    document.body.classList.toggle("stranger", !name && !joined() && !L.some((o) => o.begun));
+    document.body.classList.toggle("stranger", !name && !joined() && !teacher() && !L.some((o) => o.begun));
     if (document.body.classList.contains("stranger")) { box.innerHTML = ""; return; }
+    if (teacher()) {
+      box.innerHTML = `<div class="phead"><h1>שלום${hi ? " " + esc(hi) : ""}</h1><p class="sub">הכיתות והחומר במקום אחד.</p></div>` + teachCard()
+        + `<section class="pcard"><h2>החומר והתרגולים</h2><p class="quiet">כל השיעורים והתרגולים, כמו שהתלמידים רואים.</p><a class="btn wide" href="${UP}topics/">לכל הנושאים</a></section>`;
+      return;
+    }
     const K = tasks(L), busy = K.some((k) => !k.done), sent = (o) => K.some((k) => !k.done && k.t.id === o.t.id);
     const next = x && sent(x) ? open.find((o) => !sent(o)) : x || (busy ? null : following(L, last)), others = open.filter((o) => o !== next && !sent(o)).slice(0, 3);
     box.innerHTML = `<div class="phead"><h1>שלום${hi ? " " + esc(hi) : ""}</h1><p class="sub">${busy ? "יש משימה מהמורה." : x ? "ממשיכים מאיפה שעצרת." : next ? "אפשר להתחיל נושא חדש." : "סיימת את כל הנושאים. כל הכבוד!"}</p></div>`
@@ -110,7 +118,7 @@
   }, true);
   let was = null;
   const keys = () => { try { return Object.keys(localStorage); } catch (e) { return []; } };
-  const again = () => { const now = JSON.stringify(keys().filter((k) => /^(benzteach-|bt-name|bt-class|bt-tasks)/.test(k)).sort().map(raw)); if (now !== was) { was = now; draw(); } };
+  const again = () => { const now = JSON.stringify(keys().filter((k) => /^(benzteach-|bt-name|bt-class|bt-tasks|bt-teacher)/.test(k)).sort().map(raw)); if (now !== was) { was = now; draw(); } };
   again(); addEventListener("storage", again); addEventListener("pageshow", again); addEventListener("bt-name", again);
   setInterval(() => { if (!document.hidden) again(); }, 1500);   // signing in brings the account's progress a little later
 })();

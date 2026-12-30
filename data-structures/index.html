@@ -300,7 +300,7 @@ body.tabbed{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 <section class="pcard ptopic" id="binary-tree"><h2>עץ בינארי</h2><p>צמתים עם בן שמאלי ובן ימני: סריקות, גובה, עלים ועץ חיפוש. שיעור, שלושה תרגולים וכתיבת קוד.</p><div data-bar></div><a class="btn wide act" href="../data-structures/binary-tree/">להתחיל</a><details><summary>כל החלקים</summary><div data-steps><a href="../data-structures/binary-tree/">שיעור</a> <a href="../data-structures/binary-tree/quiz.html">תרגול קל</a> <a href="../data-structures/binary-tree/quiz2.html">תרגול בינוני</a> <a href="../data-structures/binary-tree/quiz3.html">תרגול קשה</a> <a href="../data-structures/binary-tree/code.html">כתיבת קוד</a> <a href="../data-structures/binary-tree/bagrut.html">פתרון שאלות מבגרות</a> </div></details></section>
 </main>
 <script src="../topic_meter.js?v=3"></script>
-<script src="../bt_pages.js?v=1" data-up="../"></script>
+<script src="../bt_pages.js?v=2" data-up="../"></script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
@@ -381,15 +381,26 @@ function draw() {
       who.textContent = isPupil(user) ? cls.name : user.email || ""; who.dir = "ltr";
       who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
     }
-    n.append("👤 ", who, " · ההתקדמות נשמרת");
+    const mayTeach = teacherHere();
+    n.append("👤 ", who, mayTeach ? " · מורה" : " · ההתקדמות נשמרת");
+    if (user.displayName && user.email && !isPupil(user)) {   // which account is this: his address, under the name
+      const e = document.createElement("span"); e.className = "acctmail"; e.dir = "ltr"; e.textContent = user.email;
+      e.style.cssText = "display:block;font-size:14px;color:var(--muted,#667);overflow-wrap:anywhere;text-align:end";
+      n.append(e);
+    }
     b.textContent = "התנתקות";
     b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
       if (!merged || !(await saved())) { box.querySelectorAll(".accterr").forEach(x => x.remove()); box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
       await signOut(auth);
-      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY);   // shared computer: the next student starts clean
+      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY); localStorage.removeItem(TCHKEY);   // shared computer: the next student starts clean
       location.reload(); };
-    box.append(n, b);
-    if (localStorage.getItem(CLSKEY) !== user.uid) {
+    box.append(n);
+    if (mayTeach) {
+      const g = document.createElement("a"); g.className = "acctbtn acctteach"; g.href = "/teach/"; g.textContent = "הכיתות שלי";
+      g.style.cssText = "display:inline-flex;align-items:center;text-decoration:none"; box.append(g);
+    }
+    box.append(b);
+    if (!mayTeach && localStorage.getItem(CLSKEY) !== user.uid) {
       const j = document.createElement("button"); j.className = "acctbtn acctclsbtn"; j.textContent = "הצטרפות לכיתה";
       j.onclick = () => { cls.on = !cls.on; cls.msg = ""; draw(); };
       box.append(j);
@@ -620,11 +631,26 @@ async function sync(u, gen) {
   } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
   finally { busy = false; }
 }
+// A teacher is told so (Benzi TG 30.12.2026 19:11Z: «אני לא מזוהה כמורה ? גם לא רואה את האימייל»). teachers/{uid} is written only by an
+// admin; the answer is kept here as "uid:all", so the next page shows it at once. It only decides what is SHOWN: the rules guard the data.
+const TCHKEY = "bt-teacher";
+function teacherHere() { return !!user && String(localStorage.getItem(TCHKEY) || "").startsWith(user.uid + ":"); }
+async function askTeacher(u, gen) {
+  if (!u || isPupil(u)) { localStorage.removeItem(TCHKEY); return; }
+  if (!teacherHere()) localStorage.removeItem(TCHKEY);
+  try {
+    const t = await getDoc(doc(db, "teachers", u.uid)); if (gen !== authGen) return;
+    const was = localStorage.getItem(TCHKEY), now = t.exists() ? u.uid + ":" + (t.data().all === true ? 1 : 0) : null;
+    if (was === now) return;
+    if (now) localStorage.setItem(TCHKEY, now); else localStorage.removeItem(TCHKEY);
+    if (!box.querySelector("form,input")) draw();
+  } catch (e) { console.warn("benzteach teacher", e && e.code); }
+}
 onAuthStateChanged(auth, u => {
   const gen = ++authGen;
   if (!u || u.uid !== lastUid) { pushed = ""; merged = false; }
   lastUid = u ? u.uid : null;
-  user = u; draw();
+  user = u; draw(); askTeacher(u, gen);
   if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
   authKnown(); takeCarried(); moveOn();
 });

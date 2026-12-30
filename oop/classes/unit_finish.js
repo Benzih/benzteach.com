@@ -5,7 +5,7 @@
 "use strict";
 (function () {
   const U = {"id": "classes", "title": "מחלקות ועצמים", "ans": [[2, 2, 1, 2, 1, 3, 2, 1], [0, 2, 1, 1, 3, 2, 2, 2], [1, 1, 2, 1, 2, 0, 3, 3]], "key": "unit-classes", "tasks": ["book", "light", "account", "frac"]}, FKEY = "benzteach-" + U.id + "-finish", ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const PAGES = [["quiz.html", "תרגול ⭐"], ["quiz2.html", "תרגול ⭐⭐"], ["quiz3.html", "תרגול ⭐⭐⭐"], ["quiz4.html", "תרגול ⭐⭐⭐⭐"]].slice(0, U.ans.length).concat([["code.html", "כתיבת קוד"]]);
+  const PAGES = [["quiz.html", "תרגול קל"], ["quiz2.html", "תרגול בינוני"], ["quiz3.html", "תרגול קשה"], ["quiz4.html", "תרגול קשה מאוד"]].slice(0, U.ans.length).concat([["code.html", "כתיבת קוד"]]);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const read = (k) => { try { return JSON.parse(localStorage.getItem("benzteach-" + U.id + k) || "{}") || {}; } catch (e) { return {}; } };
   function normName(n) { return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" "); }

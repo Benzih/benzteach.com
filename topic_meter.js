@@ -25,6 +25,7 @@
   }
   // the teacher page counts a pupil's saved keys with the same rule: get(key) -> the stored text or null
   window.btTopic = (id, get) => { const was = from; from = get; try { return sum(TOPICS[id]); } finally { from = was; } };
+  window.btPart = (id, i, get) => { const was = from; if (get) from = get; try { return done(TOPICS[id].parts[i]); } finally { from = was; } };
   window.btTopicIds = Object.keys(TOPICS);
   function render() {
     document.querySelectorAll(".topic[data-topic]").forEach((card) => {
@@ -34,7 +35,7 @@
       if (!m) { m = document.createElement("div"); m.className = "tmeter"; m.innerHTML = '<div class="mtxt"></div><div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>'; card.querySelector("p").after(m); }
       m.classList.toggle("full", d === n);
       m.querySelector(".mbar").setAttribute("aria-valuenow", pc); m.querySelector("i").style.width = pc + "%";
-      const t = m.querySelector(".mtxt"); t.textContent = d === n ? "🏆 100% · סיימתם את הנושא. " : `התקדמות: ${pc}% · ${d} מתוך ${n}`;
+      const t = m.querySelector(".mtxt"); t.textContent = d === n ? "🏆 100% · סיימת את הנושא. " : `התקדמות: ${pc}% · ${d} מתוך ${n}`;
       if (d === n && T.code) { const a = document.createElement("a"); a.href = card.dataset.topic + "/" + T.code; a.textContent = "לקוד הסיום"; t.append(a); }
     });
   }

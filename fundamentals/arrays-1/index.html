@@ -19,6 +19,47 @@
   addEventListener("storage", function (e) { if (e.key === "bt-theme") set(e.newValue || "dark"); });
 })();
 </script>
+<script>
+// Code as big as the screen allows: 17 px, down to 15 when that puts the longest line on the screen; a longer one scrolls.
+// On a phone the block also takes the whole width of its card (or of the page), so more of a line fits at that size.
+(function () {
+  var MAX = 17, MIN = 15, seen = new WeakMap();
+  function fit(el) {
+    var phone = innerWidth <= 700, key = innerWidth + "|" + el.textContent.length + "|" + el.childElementCount;
+    if (!el.offsetWidth || seen.get(el) === key) return; seen.set(el, key);
+    el.style.marginInline = el.style.width = el.style.maxWidth = ""; el.classList.remove("bleed");
+    if (phone && el.matches("pre")) {
+      var c = el, a = el.getBoundingClientRect(), b, l = 0, r = 0;
+      while (l <= 1 && c && !c.matches("main,body")) {   // a card without an edge of its own is not the edge: the page is
+        c = c.parentElement.closest(".lcard,.card,.rule,.fb,details,main,body"); b = c.getBoundingClientRect();
+        if (c.matches("main,body")) b = { left: -1, right: document.documentElement.clientWidth + 1 };
+        l = a.left - b.left - 1; r = b.right - a.right - 1;
+      }
+      if (l > 0 && r > 0 && l < 40 && r < 40) { el.style.marginInline = -Math.min(l, r) + "px"; el.style.width = "auto"; el.style.maxWidth = "none"; el.classList.add("bleed"); }
+    }
+    el.style.fontSize = MAX + "px";
+    var cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ws = el.style.whiteSpace;
+    el.style.whiteSpace = "pre"; var w = 0, g = document.createRange(); g.selectNodeContents(el);
+    [].forEach.call(g.getClientRects(), function (q) { w = Math.max(w, q.right); }); w -= el.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - el.scrollLeft;
+    el.style.whiteSpace = ws;
+    el.style.fontSize = Math.max(el.classList.contains("main") ? 13.5 : MIN, Math.min(MAX, Math.floor(MAX * room / Math.max(w, 1) * 4) / 4)) + "px";
+  }
+  // answers of a word or two stand two in a row
+  function pair() {
+    document.querySelectorAll(".oneq #quiz").forEach(function (z) {
+      var o = [].slice.call(z.querySelectorAll(".opt")); if (!o.length || o.length % 2 || o[0].parentElement.classList.contains("opts2")) return;
+      if (o.some(function (b) { return b.textContent.trim().length > 17 || b.querySelector("br,pre"); })) return;
+      if (o.some(function (b, i) { return i && b.previousElementSibling !== o[i - 1]; })) return;
+      var d = document.createElement("div"); d.className = "opts2"; o[0].before(d); o.forEach(function (b) { d.appendChild(b); });
+    });
+  }
+  function all() { pair(); document.querySelectorAll("pre.cfill,div.code").forEach(fit); }
+  var wait = 0; function soon() { if (!wait) wait = requestAnimationFrame(function () { wait = 0; all(); }); }
+  addEventListener("DOMContentLoaded", function () { all(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "data-lang"] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { seen = new WeakMap(); all(); }); });
+  addEventListener("resize", soon);
+})();
+</script>
 
 <script>
 // First of all scripts of the page: a guest's answers that came with him from the old address (moveOn in account_snippet.html).
@@ -252,6 +293,11 @@ body.tabbed{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @media(min-width:701px){.tabbar{display:none} .topnav .places{display:flex;gap:4px}}
 .tabbar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)} @media(max-width:700px){.tabbar{display:grid;grid-template-columns:repeat(3,1fr)}}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:66px;font-size:14px;color:var(--muted);text-decoration:none} .tabbar a.on{color:var(--go);font-weight:500}
+/* code first (Benzi 65282770, 65282771: «הכל קטן מדי והתשובות גדולות מדי», «הקוד קטן מידי»): fitCode() picks 15 to 17 px; these are the sizes without it */
+html pre.cfill,html .lpanel pre.cfill,html .lpanel .code,html .code,html .code.main{font-size:15px;line-height:1.6} html .cpanel .exl,html .exl,html .cpanel .given,html .given{font-size:16px} html .cpanel textarea.editor,html textarea.editor,html .edlayer,html .edwrap .gutter{font-size:16px}
+body{font-size:18px} .oneq .qcard .tt,.lpanel .qcard .tt{font-size:clamp(22px,5.600vw,24px)}
+.lpanel .opt,.oneq .opt{min-height:46px;padding:6px 14px;font-size:17px}
+pre.bleed{border-radius:0;border-inline-width:0} .opts2{display:grid;grid-template-columns:1fr 1fr;gap:8px} .oneq .opts2 .opt{margin:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>

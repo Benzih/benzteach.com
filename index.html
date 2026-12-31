@@ -339,8 +339,8 @@ pre.bleed{border-radius:0;border-inline-width:0} .opts2{display:grid;grid-templa
 </div>
 <footer class="pfoot"><a href="teach/">למורים: הכיתות שלי</a></footer>
 </main>
-<script src="topic_meter.js?v=3"></script>
-<script src="bt_pages.js?v=2" data-up=""></script>
+<script src="topic_meter.js?v=4"></script>
+<script src="bt_pages.js?v=3" data-up=""></script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
@@ -686,13 +686,14 @@ async function askTeacher(u, gen) {
     if (!box.querySelector("form,input")) draw();
   } catch (e) { console.warn("benzteach teacher", e && e.code); }
 }
-import { getDocs, collection } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getDocs, collection, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 async function myTasks(u, gen) {
   if (!u) { localStorage.removeItem("bt-tasks"); return; }
   try {
     const m = await getDoc(doc(db, "members", u.uid)), L = m.exists() ? (await getDocs(collection(db, "classes", m.data().cid, "tasks"))).docs.map(d => d.data()) : [];
+    L.push(...await getDocs(query(collection(db, "ptasks"), where("uid", "==", u.uid))).then(s => s.docs.map(d => d.data()), e => { console.warn("benzteach ptasks", e && e.code); return []; }));
     if (gen !== authGen) return;
-    localStorage.setItem("bt-tasks", JSON.stringify(L.map(d => ({ topic: d.topic, parts: d.parts, due: d.due }))));
+    localStorage.setItem("bt-tasks", JSON.stringify(L.map(d => ({ topic: d.topic, parts: d.parts, due: d.due, upto: d.upto, note: d.note }))));
   } catch (e) { console.warn("benzteach tasks", e && e.code); }
 }
 onAuthStateChanged(auth, u => {

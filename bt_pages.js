@@ -35,20 +35,22 @@
   const joined = () => !!raw("bt-class");
   const joinCard = () => (joined() ? "" : `<section class="pcard"><div><strong>יש לך קוד כיתה?</strong><p class="quiet">עם הקוד המורה רואה את ההתקדמות שלך.</p></div><button class="btn wide" type="button" data-join>להצטרף לכיתה</button></section>`);
 
-  // what the teacher sent to the class (bt-tasks, read by the account box on this page): [{topic, parts, due}]
+  // what the teacher sent to the class (bt-tasks, read by the account box on this page): [{topic, parts, due, upto, note}]
   const DAY = 864e5, dayOf = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  // «up to exercise 5»: the step ends there, and only exercises 1 to 5 are counted (btPart)
+  const upTo = (id, s, u) => { if (!(Number.isInteger(u) && u > 0 && s.u === "תרגילים" && u < s.n)) return s; const d = window.btPart(id, s.p, null, u); return { ...s, t: `${s.t}, עד תרגיל ${u}`, n: u, d, done: d >= u }; };
   function tasks(L) {
     const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), A = read("bt-tasks");
     return (Array.isArray(A) ? A : []).filter((k) => k && /^\d{4}-\d\d-\d\d$/.test(k.due) && Array.isArray(k.parts)).map((k) => {
       const x = L.find((o) => o.t.id === k.topic); if (!x) return null;
-      const steps = [...new Set(k.parts)].filter((i) => Number.isInteger(i) && x.steps[i] && !x.steps[i].x).sort((a, b) => a - b).map((i) => x.steps[i]); if (!steps.length) return null;
+      const steps = [...new Set(k.parts)].filter((i) => Number.isInteger(i) && x.steps[i] && !x.steps[i].x).sort((a, b) => a - b).map((i) => upTo(k.topic, x.steps[i], k.upto && k.upto[i])); if (!steps.length) return null;
       const d = dayOf(k.due), left = Math.round((d - t0) / DAY), at = steps.findIndex((s) => !s.done);
       const due = left === 0 ? "עד היום" : left === 1 ? "עד מחר" : left < 0 ? "המועד עבר, עוד אפשר להשלים" : "עד " + d.toLocaleDateString("he-IL", left < 7 ? { weekday: "long" } : { weekday: "long", day: "numeric", month: "long" });
-      return { t: x.t, steps, now: at, left, due, done: at < 0 };
+      return { t: x.t, steps, now: at, left, due, done: at < 0, note: typeof k.note === "string" ? k.note : "" };
     }).filter((k) => k && (k.done ? k.left >= 0 : k.left >= -7)).sort((a, b) => (a.done - b.done) || a.left - b.left);
   }
   const taskCard = (k) => (k.done ? `<section class="pcard taskdone"><strong>סיימת את המשימה: ${esc(k.t.t)}</strong><p class="quiet">המורה רואה שסיימת.</p></section>`
-    : `<section class="pcard now task"><span class="tag">משימה מהמורה · ${k.due}</span><h2>${esc(k.t.t)}</h2>${list(k)}<a class="btn main wide" href="${href(k.steps[k.now])}">${k.now || k.steps[0].d ? "להמשיך במשימה" : "להתחיל את המשימה"}</a></section>`);
+    : `<section class="pcard now task"><span class="tag">משימה מהמורה · ${k.due}</span><h2>${esc(k.t.t)}</h2>${k.note ? `<p class="tnote">${esc(k.note)}</p>` : ""}${list(k)}<a class="btn main wide" href="${href(k.steps[k.now])}">${k.now || k.steps[0].d ? "להמשיך במשימה" : "להתחיל את המשימה"}</a></section>`);
 
   // the topic after the last one, in its own subject; a pupil with nothing yet begins with the basics
   const following = (L, last) => { const at = L.find((o) => o.t.id === last) || L.filter((o) => o.full).pop(), sec = at ? at.t.s : "fundamentals", S = L.filter((o) => o.t.s === sec), i = at ? S.indexOf(at) : -1;

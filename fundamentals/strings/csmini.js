@@ -203,7 +203,10 @@
           }
           const outer = curCls; curCls = JAVA ? null : classes[ct.v] || null;
           if (curCls) { if (curCls.seen) throw new CsError(`המחלקה ${ct.v} מוגדרת פעמיים`, ct.line); curCls.seen = true; }
-          expect("{"); topLevel(true); expect("}", "בסוף המחלקה"); curCls = outer; continue; }
+          if (!at("{")) throw new CsError(`חסר סוגר מסולסל פותח { אחרי class ${ct.v}. אפשר גם למחוק את השורה הזאת ולהשאיר רק את הפעולה`, ct.line);
+          p++; topLevel(true);
+          if (!at("}")) throw new CsError(`חסר סוגר מסולסל סוגר } בסוף המחלקה ${ct.v}`, T[p].line);
+          p++; curCls = outer; continue; }
         if (at(";")) { p++; continue; }
         const line = T[p].line;
         const hadStatic = T.slice(save, p).some((x) => x.v === "static");
@@ -998,6 +1001,14 @@
     return new Function(body)();
   }
 
-  const api = { compile, makeRunner, CsError, tokenize };
+  // Code brought from another compiler (Benzi TG 65282820): the method may have any name, when it is the only one with the
+  // parameters and the return type that the exercise asks for. ps = "int[] arr, int x". Returns its name, or "".
+  function sameShape(compiled, rt, ps) {
+    const canon = (t) => t.trim().replace(/\bboolean\b/g, "bool"), want = ps.split(",").map((s) => canon(s.trim().split(/\s+/)[0]));
+    const fit = Object.keys(compiled.methods).filter((n) => { const m = compiled.methods[n];
+      return !/^main$/i.test(n) && canon(m.rt) === canon(rt) && m.params.length === want.length && m.params.every((q, i) => canon(q.type) === want[i]); });
+    return fit.length === 1 ? fit[0] : "";
+  }
+  const api = { compile, makeRunner, CsError, tokenize, sameShape };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CsMini = api;
 })(typeof self !== "undefined" ? self : this);

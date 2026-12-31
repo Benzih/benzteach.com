@@ -341,15 +341,16 @@ const KIND = { stack: "StackOverflow", loop: "לולאה אינסופית", div0
 // Returns {ok, html, slow}. Pure function of the code: the page and the tests both use it.
 function grade(ex, code, lang) {
   lang = langOf(lang); const JAVA = lang === "java";
-  const fn = fname(ex, lang), bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
+  let fn = fname(ex, lang); const bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
   let comp;
   try { comp = CsMini.compile(code, JAVA ? { lang: "java" } : undefined); }
   catch (e) {
     if (e && e.cs) return bad(`❌ הקוד לא מתקמפל${e.line ? " (שורה " + e.line + ")" : ""}:<br><b>${esc(e.message)}</b>`);
     return bad("❌ הקוד לא מתקמפל: " + esc(e && e.message || e));
   }
+  if (!comp.methods[fn]) fn = CsMini.sameShape(comp, ex.rt, ex.ps) || fn;   // any name will do
   const m = comp.methods[fn];
-  if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. השם צריך להיות בדיוק כך (אותיות גדולות וקטנות חשובות).`);
+  if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. כתבו פעולה עם החתימה <code class="ltr">${sigOf(ex, lang)}</code>. אם יש בקוד כמה פעולות כאלה, זו שבודקים צריכה את השם הזה.`);
   const canon = (t) => tyIn(t, "cs");
   const want = ex.ps.split(",").map((s) => canon(s.trim().split(/\s+/)[0]));
   if (m.params.length !== want.length || m.params.some((q, i) => canon(q.type) !== want[i]) || canon(m.rt) !== canon(ex.rt))

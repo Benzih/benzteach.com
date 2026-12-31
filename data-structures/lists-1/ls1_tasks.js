@@ -85,7 +85,7 @@ const same = (a, b) => (isBox(a) && isBox(b) ? fmt(a) === fmt(b) : a === b);
 
 // Returns {ok, html}. Pure function of the code: the page, the teacher view and the tests all use it.
 function grade(ex, pi, code) {
-  const fn = fname(ex, pi), bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
+  let fn = fname(ex, pi); const bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
   if (!ex.parts.includes(pi)) return bad("❌ לתרגיל הזה אין חלק כזה.");
   let comp;
   try { comp = CsMini.compile(code); }
@@ -93,8 +93,9 @@ function grade(ex, pi, code) {
     if (e && e.cs) return bad(`❌ הקוד לא מתקמפל${e.line ? " (שורה " + e.line + ")" : ""}:<br><b>${esc(e.message)}</b>`);
     return bad("❌ הקוד לא מתקמפל: " + esc(e && e.message || e));
   }
+  if (!comp.methods[fn]) fn = CsMini.sameShape(comp, ex.rt, ex.ps) || fn;   // any name will do
   const m = comp.methods[fn];
-  if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. השם צריך להיות בדיוק כך (אותיות גדולות וקטנות חשובות).`);
+  if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. כתבו פעולה עם החתימה <code class="ltr">${esc(sigOf(ex, pi))}</code>. אם יש בקוד כמה פעולות כאלה, זו שבודקים צריכה את השם הזה.`);
   const want = ex.ps.split(",").map((s) => s.trim().split(/\s+/)[0]);
   if (m.params.length !== want.length || m.params.some((x, i) => x.type !== want[i]) || m.rt !== ex.rt)
     return bad(`❌ החתימה של הפעולה צריכה להיות <code class="ltr">${esc(sigOf(ex, pi))}</code>.`);

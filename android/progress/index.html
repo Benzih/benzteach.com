@@ -591,7 +591,7 @@ const ready = l => l.filter(x => x.s === "ready").length;
 // word order does not matter: a Drive folder is «surname first», a Google name is «first last» (Gili's class, 16.12)
 const normName = s => str(s, 80).replace(/\s+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
 
-const EXPLAIN = [["Recycler", "recyclerview"]];   // [what the element's name says, page], from explain/*.py
+const EXPLAIN = [["Canvas|onDraw", "canvas"], ["Recycler", "recyclerview"], ["SharedPref", "sharedpreferences"], ["Thread|Handler", "thread"]];   // [what the element's name says, page], from explain/*.py
 // one list block (stages or learned), shared by both columns
 function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix, onExam) {
   items.forEach((x, i) => {

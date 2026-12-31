@@ -516,7 +516,7 @@ const segs = (r) => { const s = el("span", "tsegs"); r.ps.forEach((p) => s.appen
 
 function open1(c) {
   cur = c; show("one", "classes"); const t = mainTask(c), ps = of(c), m = el("p", "quiet"); m.append(count(ps.length, "תלמיד אחד", "תלמידים") + " · קוד כיתה ", el("bdi", "mono", c.code), c.open ? "" : " · סגורה להצטרפות");
-  head(c.name, m, ["הכיתות שלי", toClasses], [btn("הקוד בגדול ללוח", () => board(c), "btn"), ...(own(c) ? [btn("משימה חדשה", () => go("new=" + c.id, () => newTask(c)), "btn main")] : [])]);
+  head(c.name, m, ["הכיתות שלי", toClasses], [btn("הקוד בגדול ללוח", () => board(c), "btn"), ...(own(c) && /פרויקט/.test(c.name) ? [btn("מעקב הפרויקטים", () => { location.href = "../android/progress/teacher.html"; }, "btn")] : []), ...(own(c) ? [btn("משימה חדשה", () => go("new=" + c.id, () => newTask(c)), "btn main")] : [])]);
   const h = $("head"); h.textContent = ""; h.className = ""; h.append(fresh());
   if (t) {
     const S = ps.map((p) => stand(p.id, t)), k = (x) => S.filter((s) => s.kind === x).length, b = el("section", "pcard ttop"), l = el("div"), r = el("div", "tcnt");

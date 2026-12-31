@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://benzteach.com/android/explain/alarmmanager.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/broadcastreceiver.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/canvas.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/countdowntimer.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/firestore.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/recyclerview.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/sharedpreferences.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/thread.html</loc></url>

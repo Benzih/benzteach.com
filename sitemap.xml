@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://benzteach.com/android/explain/activityresult.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/agent.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/alarmmanager.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/api.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/asynctask.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/bluetooth.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/broadcastreceiver.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/calendar.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/canvas.html</loc></url>
@@ -11,13 +13,18 @@
 <url><loc>https://benzteach.com/android/explain/countdowntimer.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/engine.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/firestore.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/languagemodel.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/location.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/map.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/microphone.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/mlkit.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/multiplayer.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/mvvm.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/nfc.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/recyclerview.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/room.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/sensors.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/server.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/service.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/sharedpreferences.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/sockets.html</loc></url>
@@ -25,6 +32,7 @@
 <url><loc>https://benzteach.com/android/explain/surfaceview.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/texttospeech.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/thread.html</loc></url>
+<url><loc>https://benzteach.com/android/explain/training.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/viewpager.html</loc></url>
 <url><loc>https://benzteach.com/android/explain/workmanager.html</loc></url>
 <url><loc>https://benzteach.com/android/</loc></url>

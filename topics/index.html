@@ -331,6 +331,7 @@ pre.bleed{border-radius:0;border-inline-width:0} .opts2{display:grid;grid-templa
 <section class="pcard"><div class="tl"><h2>מבני נתונים</h2><a href="../data-structures/">לכל הפרטים</a></div><div data-sec="data-structures"><noscript><a href="../data-structures/">מבני נתונים</a></noscript></div></section>
 <section class="pcard"><div class="tl"><h2>תכנות מונחה עצמים</h2><a href="../oop/">לכל הפרטים</a></div><div data-sec="oop"><noscript><a href="../oop/">תכנות מונחה עצמים</a></noscript></div></section>
 <section class="pcard"><h2>אנדרואיד</h2><div><a class="prow" href="../android/progress/"><span class="pt"><strong>מעקב פרויקט, כיתה י״ב</strong><span class="quiet">מה הושלם ומה נשאר בפרויקט הגמר</span></span><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></div></section>
+<section class="pcard"><a class="prow" href="../bagrut/"><span class="pt"><strong>צור לי בחינת בגרות</strong><span class="quiet">בחינה שלמה משאלות בגרות, עם שעון וציון. מבני נתונים ותכנות מונחה עצמים</span></span><svg class="skn " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></section>
 </main>
 <script src="../topic_meter.js?v=4"></script>
 <script src="../bt_pages.js?v=3" data-up="../"></script>
@@ -352,7 +353,7 @@ const PRE = "benzteach-";
 const box = document.getElementById("btAcct");
 const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
-const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-exam") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
 const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 // Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
 // exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),

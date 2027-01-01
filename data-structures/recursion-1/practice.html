@@ -578,7 +578,7 @@ const PRE = "benzteach-";
 const box = document.getElementById("btAcct");
 const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
-const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-exam") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
 const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 // Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
 // exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),

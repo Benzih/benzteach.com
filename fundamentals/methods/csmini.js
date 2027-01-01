@@ -5,7 +5,7 @@
 // && || ! ?: comparisons; ++ -- and compound assignment; casts (int)/(double); Math.Abs/Max/Min/Pow/Sqrt/Floor/
 // Ceiling/Round; arr.Length, new T[n], array initializers {1, 2} / new int[] {1, 2}, foreach (20.12); Console.Write/WriteLine (collected, not shown as the answer).
 // Classes (28.12, C# only): fields, constructors, instance and static methods, this, private; Node<T>, Queue<T>, Stack<T> of the
-// Ministry of Education (Unit4) are built in; generic methods (static int Len<T>(Node<T> p)). Not here: inheritance, properties, static fields.
+// Ministry of Education (Unit4) are built in; generic methods (static int Len<T>(Node<T> p)). Static fields: 1.1.2027. Not here: properties, const.
 // Errors are reported in Hebrew with a line number, in the spirit of the C# compiler message.
 // Java dialect (20.12, the 10th-grade fundamentals class works in Java): compile(src, {lang: "java"}) - boolean/String,
 // arr.length / s.length() / s.charAt(i), for (int x : arr), System.out.print/println, Math.abs/max/min/pow/sqrt/floor/ceil/round,
@@ -161,7 +161,7 @@
         if (T[q].k !== "op") continue;
         if (T[q].v === "{") { d++; start = true; } else if (T[q].v === "}") { if (--d === 0) break; start = true; } else if (T[q].v === ";") start = true;
       }
-      if (obj && !has(BUILTIN, cn)) classes[cn] = { name: cn, fields: Object.create(null), ctors: [], meths: Object.create(null), line: T[i].line };
+      if (obj && !has(BUILTIN, cn)) classes[cn] = { name: cn, fields: Object.create(null), sf: Object.create(null), ctors: [], meths: Object.create(null), line: T[i].line };
     }
 
     // ---- pass 1: method signatures ----
@@ -227,15 +227,15 @@
         const name = T[p++].v;
         if (curCls && !ctor && (at(";") || at("=") || at(",") || at("{"))) {   // a field
           if (at("{")) throw new CsError(`תכונה עם get ו-set לא נתמכת כאן. כותבים private ${rt} ${name}; ופעולות Get ו-Set`, line);
-          if (hadStatic || mods.includes("const")) throw new CsError(`משתנה static של מחלקה לא נתמך כאן (${name})`, line);
+          if (mods.includes("const")) throw new CsError(`קבוע const במחלקה לא נתמך כאן (${name})`, line);
           if (rt === "void" || rt === "var") throw new CsError(`לתכונה ${name} צריך טיפוס, למשל int`, line);
           p--;
           do {
             if (T[p].k !== "id") throw new CsError("חסר שם לתכונה", T[p].line);
-            const fn = T[p].v, f = { cls: curCls, js: "f_" + fn, name: fn, type: rt, access, line: T[p].line, init: -1 }; p++;
-            if (curCls.fields[fn]) throw new CsError(`התכונה ${fn} מוגדרת פעמיים`, f.line);
+            const fn = T[p].v, f = { cls: curCls, js: hadStatic ? "s_" + curCls.name + "__" + fn : "f_" + fn, name: fn, type: rt, access, line: T[p].line, init: -1 }; p++;
+            if (curCls.fields[fn] || curCls.sf[fn]) throw new CsError(`התכונה ${fn} מוגדרת פעמיים`, f.line);
             if (eat("=")) { f.init = p; let d = 0; while (T[p].k !== "eof" && !(d === 0 && (at(";") || at(",")))) { if (at("(") || at("{") || at("[")) d++; else if (at(")") || at("}") || at("]")) d--; p++; } }
-            curCls.fields[fn] = f;
+            (hadStatic ? curCls.sf : curCls.fields)[fn] = f;
           } while (eat(","));
           expect(";", "בסוף התכונה"); continue;
         }
@@ -285,7 +285,7 @@
     const isSub = (a, b) => { for (let c = classes[a]; c; c = c.base) if (c.name === b) return true; return false; };
     const FREE = new Set(["ToString", "Equals", "GetHashCode"]), vt = [];
     for (const c of Object.values(classes)) { let k = c, n = 0; while ((k = k.base)) if (k === c || ++n > 50) throw new CsError(`המחלקה ${c.name} לא יכולה לרשת מעצמה`, c.line); }
-    for (const c of Object.values(classes)) if (c.base) { c.fam = c.base.fam = true; Object.setPrototypeOf(c.fields, c.base.fields); Object.setPrototypeOf(c.meths, c.base.meths); }
+    for (const c of Object.values(classes)) if (c.base) { c.fam = c.base.fam = true; Object.setPrototypeOf(c.fields, c.base.fields); Object.setPrototypeOf(c.sf, c.base.sf); Object.setPrototypeOf(c.meths, c.base.meths); }
     for (const c of Object.values(classes)) {
       const up = c.base;
       for (const f of Object.values(c.fields)) if (up && f.name in up.fields) f.js = "f_" + f.name + "_" + c.name;
@@ -638,6 +638,11 @@
       }
       return { c: objc + "." + f.js, type: f.type, lv: true, ref: { ps: "__o", as: objc, c: "__o." + f.js } };
     }
+    function sfield(cls, nm, line) {
+      const f = cls.sf[nm];
+      if (!may(f)) throw new CsError(hidden(f, "התכונה") || `התכונה ${nm} של ${cls.name} היא ${f.access}, ואי אפשר לגשת אליה מבחוץ`, line);
+      return { c: f.js, type: f.type, lv: true };
+    }
     function callArgs(m, a, line, map) {   // argument count, T from the arguments, conversions
       const nm = m.ctor ? "הבנאי של " + m.name : "הפעולה " + m.name;
       if (a.length !== m.params.length) throw new CsError(`${nm} מקבלת ${m.params.length} ארגומנטים, ונשלחו ${a.length}`.replace("הבנאי של " + m.name + " מקבלת", "הבנאי של " + m.name + " מקבל"), line);
@@ -702,6 +707,7 @@
         throw new CsError(`במחלקה ${cls.name} אין פעולה ${nm}` + (low ? `. אולי ${low}?` : ""), line);
       }
       if (cls.fields[nm]) return field(cls, objc, nm, line);
+      if (cls.sf[nm]) throw new CsError(`${nm} היא תכונה static. ניגשים אליה דרך שם המחלקה: ${cls.name}.${nm}`, line);
       if (cls.meths[nm]) throw new CsError(`חסרים סוגריים: ${nm}()`, line);
       throw new CsError(`במחלקה ${cls.name} אין תכונה ${nm}`, line);
     }
@@ -831,6 +837,7 @@
       if (!JAVA && tk.k === "id" && classNames.has(tk.v) && peek(1).k === "op" && peek(1).v === "." && !lookup(tk.v)) {   // Program.Sum(...)
         const nm = peek(2);
         if (methods[nm.v] && peek(3).v === "(") p += 2;   // falls into the plain call below
+        else if (classes[tk.v] && classes[tk.v].sf[nm.v] && peek(3).v !== "(") { p += 3; return sfield(classes[tk.v], nm.v, tk.line); }
         else throw new CsError(classes[tk.v] && classes[tk.v].meths[nm.v] ? `${nm.v} היא פעולה של עצם. קודם יוצרים עצם עם new ${tk.v}(...), ואז קוראים לה דרכו` : `במחלקה ${tk.v} אין פעולה static בשם ${nm.v}`, tk.line);
         return primary();
       }
@@ -858,6 +865,7 @@
         }
         const ty = lookup(tk.v);
         if (!ty && !JAVA && inst() && inst().fields[tk.v]) return field(inst(), "__this", tk.v, tk.line);
+        const own = JAVA ? null : cur.cls || cur.inCls; if (!ty && own && own.sf && own.sf[tk.v]) return sfield(own, tk.v, tk.line);
         if (!ty && !JAVA && cur.inCls && cur.inCls.fields[tk.v]) throw new CsError(`${tk.v} היא תכונה של עצם, ופעולה static לא מכירה אותה`, tk.line);
         if (!ty) {
           const k = near(tk.v, JAVA ? ["return", "false", "true", "while", "break", "System", "Math"] : ["return", "false", "true", "while", "break", "Console", "Math"]);
@@ -878,7 +886,13 @@
       if (!b.ctors.length) { if (a.length) throw new CsError(`למחלקה ${b.name} אין בנאי שמקבל ${a.length} ערכים`, line); return " i_" + b.name + "_0(__this);"; }
       const w = pickCtor(b, a, line); return " " + w.k.js.replace(/^k_/, "i_") + "(" + ["__this", ...w.cs].join(", ") + ");";
     }
-    const out = [], inits = Object.create(null);
+    const out = [], inits = Object.create(null), sinit = [];
+    for (const c of Object.values(classes)) for (const f of Object.values(c.sf)) { out.push("let " + f.js + ";"); sinit.push(f.js + " = " + (isNum(f.type) ? "0" : f.type === "bool" ? "false" : "null") + ";"); }
+    for (const c of Object.values(classes)) for (const f of Object.values(c.sf)) if (f.init >= 0) {
+      cur = { name: c.name, rt: "void", calls: new Set(), inCls: c }; tps = new Set(); scopes = [scope()]; p = f.init;
+      const v = coerce(expr(), f.type, f.line, "אתחול " + f.name); if (!at(";") && !at(",")) expect(";", "בסוף התכונה"); sinit.push(f.js + " = " + v + ";");
+    }
+    if (sinit.length) out.push("__sinit = function () { " + sinit.join(" ") + " };");
     for (const c of Object.values(classes)) {   // a new object: defaults, then «= value» of the fields
       const fs = Object.values(c.fields), d = (t) => (isNum(t) ? "0" : t === "bool" ? "false" : "null");
       cur = { name: c.name, rt: "void", calls: new Set(), inCls: c }; tps = new Set(); scopes = [scope()];
@@ -948,7 +962,7 @@
     function __chr(s, i) { __ix(s, i); return s.charCodeAt(i); }
     function __newArr(n, f) { if (n < 0) throw new __RtErr("index", "OverflowException"); if (n > 1000000) throw new __RtErr("mem", "OutOfMemory"); __ticks += n; if (__ticks > __MAXTICKS) throw new __RtErr("loop", "loop"); return new Array(n).fill(f); }
     function __at(a, i) { return a[__ix(a, i)]; }
-    let __ts = {}, __vt = {}, __up = {};
+    let __ts = {}, __vt = {}, __up = {}, __sinit = null;
     function __vc(o, n) { return __vt[__nn(o).__c][n](o, ...Array.prototype.slice.call(arguments, 2)); }
     function __is(o, n) { if (o === null || o === undefined) return false; for (let c = o.__c; c; c = __up[c]) if (c === n) return true; return false; }
     function __cast(o, n) { if (o === null || __is(o, n)) return o; throw new __RtErr("cast", "InvalidCastException"); }
@@ -990,7 +1004,7 @@
     const body = RUNTIME + compiled.js + `
       const __call = function (name, args) {
         __depth = 0; __ticks = 0; __out = "";
-        try { const v = eval("m_" + name).apply(null, args); return { ok: true, value: v, out: __out, ticks: __ticks }; }
+        try { if (__sinit) __sinit(); const v = eval("m_" + name).apply(null, args); return { ok: true, value: v, out: __out, ticks: __ticks }; }
         catch (e) {
           if (e instanceof __RtErr) return { ok: false, kind: e.kind, msg: e.message, out: __out, ticks: __ticks };
           if (e instanceof RangeError) return { ok: false, kind: "stack", msg: "StackOverflow", out: __out, ticks: __ticks };

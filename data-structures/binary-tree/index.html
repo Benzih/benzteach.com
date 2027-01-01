@@ -279,7 +279,7 @@ body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code=
 .cpanel .given{direction:ltr;text-align:left;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;background:#141936;border:1px dashed var(--line);border-bottom:none;border-radius:12px 12px 0 0;padding:8px 12px;user-select:none;-webkit-user-select:none;cursor:not-allowed;font-variant-ligatures:none}
 .cpanel .given{overflow-x:auto} .cpanel .given .gcm{color:#8fa0c8} .cpanel .given .gl{color:var(--text);white-space:pre}
 .cpanel .given + * textarea.editor,.cpanel .given + textarea.editor{border-top-left-radius:0;border-top-right-radius:0}
-.lpanel code.ltr,.task code.ltr,.lpanel .opt .ltr{font-family:'JetBrains Mono',monospace;font-size:.94em} .lpanel .opt .ltr{white-space:normal;overflow-wrap:anywhere}
+.lpanel code.ltr,.task code.ltr,.lpanel .opt .ltr{font-family:'JetBrains Mono',monospace;font-size:.94em} .lpanel .opt .ltr,.task code.ltr{white-space:normal;overflow-wrap:anywhere}
 </style>
 <style>
 .backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
@@ -564,7 +564,7 @@ const PRE = "benzteach-";
 const box = document.getElementById("btAcct");
 const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
-const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const wipeLocal = () => localStorage.removeItem("bt-name") || localStorage.removeItem("bt-exam") || localStorage.removeItem("bt-tasks") || Object.keys(snap()).forEach(k => localStorage.removeItem(k));
 const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 // Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
 // exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),

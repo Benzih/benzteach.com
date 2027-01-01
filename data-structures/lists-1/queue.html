@@ -385,9 +385,9 @@ const right = (l) => LEVELS[l].qs.filter((q, i) => ansOf(l)[i] === q.ans).length
 let lv = Math.max(0, LEVELS.findIndex((L, l) => done(l) < L.qs.length));
 function card(q, i) {
   const a = ansOf(lv)[i], fin = Number.isInteger(a);
-  const opts = q.opts.map((o, k) => `<button class="opt${!fin ? "" : k === q.ans ? " right" : k === a ? " bad" : ""}" data-q="${i}" data-k="${k}"${fin ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${isHe(o) ? esc(o) : `<span class="ltr" dir="ltr">${esc(o)}</span>`}</button>`).join("");
+  const opts = q.opts.map((o, k) => `<button class="opt${!fin ? "" : k === q.ans ? " right" : k === a ? " bad" : ""}" data-q="${i}" data-k="${k}"${fin ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${isHe(o) ? say(o) : `<span class="ltr" dir="ltr">${esc(o)}</span>`}</button>`).join("");
   const fb = !fin ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${say(q.why)}</div>`;
-  return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${LEVELS[lv].qs.length}: ${say(q.q)}</div><pre class="cfill">${esc(q.code)}</pre>${opts}${fb}</section>`;
+  return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${LEVELS[lv].qs.length}: ${say(q.q + (q.note ? " " + q.note : ""))}</div><pre class="cfill">${esc(q.code)}</pre>${opts}${fb}</section>`;
 }
 function draw() {
   const L = LEVELS[lv], n = L.qs.length;

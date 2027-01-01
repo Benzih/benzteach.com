@@ -1,0 +1,73 @@
+// lchange_levels.js: «inserting into and deleting from a linked list» in small levels (Benzi 31.12.2026, TG 65282809). Our own questions, C#.
+// The form and the measuring: see lwalk_levels.js and test_lists_levels.js.
+"use strict";
+const Li = (...a) => ({ l: a });
+const M = (sig, ...b) => `public static ${sig}\n{\n${b.map((l) => "    " + l).join("\n")}\n}`;
+const LEVELS = [
+ { name: "לשנות חוליה", intro: "`SetValue` מחליפה את הערך. `SetNext` מחליפה את ההפניה לחוליה הבאה. `new Node<int>(x)` יוצרת חוליה שאין אחריה כלום.", qs: [
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void A(Node<int> lst)", "lst.SetValue(9);"), opts: ["3 → 5 → 9", "9 → 3 → 5 → 2", "9 → 5 → 2", "9"], ans: 2, run: ["A", [Li(3, 5, 2)]], look: "after",
+    why: "רק הערך של החוליה הראשונה התחלף. מספר החוליות לא השתנה." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void B(Node<int> lst)", "lst.SetNext(null);"), opts: ["3", "5 → 2", "רשימה ריקה", "3 → 5 → 2"], ans: 0, run: ["B", [Li(3, 5, 2)]], look: "after",
+    why: "אחרי החוליה הראשונה אין יותר כלום. שאר החוליות נותקו." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void C(Node<int> lst)", "lst.SetNext(new Node<int>(8));"), opts: ["3 → 8 → 5 → 2", "8 → 3 → 5 → 2", "3 → 5 → 2 → 8", "3 → 8"], ans: 3, run: ["C", [Li(3, 5, 2)]], look: "after",
+    why: "3 מפנה עכשיו אל 8, ואחרי 8 אין כלום. החוליות 5 ו-2 הלכו לאיבוד." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void D(Node<int> lst)", "lst.SetNext(new Node<int>(8, lst.GetNext()));"), opts: ["3 → 8", "3 → 8 → 5 → 2", "8 → 3 → 5 → 2", "3 → 5 → 8 → 2"], ans: 1, run: ["D", [Li(3, 5, 2)]], look: "after",
+    why: "החוליה החדשה נוצרת עם הפניה אל 5, ורק אז 3 מפנה אליה. שום חוליה לא הלכה לאיבוד." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void E(Node<int> lst)", "lst = new Node<int>(8, lst);"), opts: ["8 → 3 → 5 → 2", "8", "3 → 5 → 2", "3 → 8 → 5 → 2"], ans: 2, run: ["E", [Li(3, 5, 2)]], look: "after",
+    why: "השתנה רק המשתנה lst שבתוך הפעולה. מי שקרא לה עדיין מחזיק הפניה אל 3." },
+  { q: "הפעולה צריכה להכפיל ב-2 כל ערך ברשימה. מה צריך לכתוב במקום `____`?", code: M("void Twice(Node<int> lst)", "Node<int> p = lst;", "while (p != null)", "{", "    ____", "    p = p.GetNext();", "}"), opts: ["p.SetValue(p.GetValue() * 2);", "p.GetValue() * 2;", "p = new Node<int>(p.GetValue() * 2);", "lst.SetValue(p.GetValue() * 2);"], ans: 0, fill: ["Twice", [[[Li(3, 5, 2)], undefined, Li(6, 10, 4)], [[Li()], undefined, Li()], [[Li(7)], undefined, Li(14)]]],
+    why: "מחליפים את הערך בתוך החוליה ש-p עומד עליה. חוליה חדשה לא תהיה חלק מהרשימה." } ] },
+ { name: "הוספה אחרי חוליה", intro: "הסדר חשוב: קודם החוליה החדשה מפנה להמשך, ורק אז החוליה הקודמת מפנה אליה.", qs: [
+  { q: "הרשימה lst היא `1 → 2 → 3`. איך היא נראית אחרי הפעולה?", code: M("void A(Node<int> lst)", "Node<int> n = new Node<int>(9);", "n.SetNext(lst.GetNext());", "lst.SetNext(n);"), opts: ["9 → 1 → 2 → 3", "1 → 9", "1 → 2 → 9 → 3", "1 → 9 → 2 → 3"], ans: 3, run: ["A", [Li(1, 2, 3)]], look: "after",
+    why: "9 מפנה אל 2, ואז 1 מפנה אל 9." },
+  { q: "אותן שורות בסדר הפוך, והרשימה lst היא `1 → 2 → 3`. מה יקרה כשנעבור על הרשימה ונספור חוליות?", code: M("int B(Node<int> lst)", "Node<int> n = new Node<int>(9);", "lst.SetNext(n);", "n.SetNext(lst.GetNext());", "int c = 0;", "for (Node<int> p = lst; p != null; p = p.GetNext())", "    c++;", "return c;"), opts: ["יוחזר 4", "הלולאה לא תיגמר", "יוחזר 2", "שגיאה: פנייה אל null"], ans: 1, run: ["B", [Li(1, 2, 3)]], look: "error", err: "loop",
+    why: "אחרי השורה הראשונה `lst.GetNext()` הוא כבר n. לכן n מפנה לעצמו, והמעבר מסתובב עליו." },
+  { q: "הפעולה צריכה להוסיף את x בסוף רשימה לא ריקה. מה צריך לכתוב במקום `____`?", code: M("void AddLast(Node<int> lst, int x)", "Node<int> p = lst;", "while (____)", "    p = p.GetNext();", "p.SetNext(new Node<int>(x));"), opts: ["p.GetNext() != null", "p != null", "p.GetNext() == null", "p.GetValue() != x"], ans: 0, fill: ["AddLast", [[[Li(1, 2), 7], undefined, Li(1, 2, 7)], [[Li(4), 4], undefined, Li(4, 4)], [[Li(3, 5, 2), 5], undefined, Li(3, 5, 2, 5)]]],
+    why: "צריך לעמוד על החוליה האחרונה. עם `p != null` הלולאה עוברת אותה, ו-p הוא `null`." },
+  { q: "הרשימה lst היא `4 → 6`. איך היא נראית אחרי הפעולה?", code: M("void C(Node<int> lst)", "Node<int> p = lst;", "while (p != null)", "{", "    p.SetNext(new Node<int>(0, p.GetNext()));", "    p = p.GetNext().GetNext();", "}"), opts: ["0 → 4 → 0 → 6", "4 → 6 → 0 → 0", "4 → 0 → 6 → 0", "4 → 0 → 6"], ans: 2, run: ["C", [Li(4, 6)]], look: "after",
+    why: "אחרי כל חוליה נכנס 0, ואז מדלגים עליו אל החוליה המקורית הבאה." },
+  { q: "הרשימה lst היא `4 → 6`. מה יקרה כשנריץ?", code: M("void D(Node<int> lst)", "Node<int> p = lst;", "while (p != null)", "{", "    p.SetNext(new Node<int>(0, p.GetNext()));", "    p = p.GetNext();", "}"), opts: ["הלולאה לא תיגמר", "הרשימה תהיה `4 → 0 → 6 → 0`", "שגיאה: פנייה אל null", "הרשימה תהיה `4 → 0 → 6`"], ans: 0, run: ["D", [Li(4, 6)]], look: "error", err: "loop",
+    why: "מתקדמים אל ה-0 שהרגע נוסף, ומוסיפים אחריו עוד 0. כך בלי סוף." },
+  { q: "הפעולה צריכה להוסיף את x אחרי כל חוליה שהערך שלה הוא y. מה צריך לכתוב במקום `____`?", code: M("void AddAfter(Node<int> lst, int y, int x)", "Node<int> p = lst;", "while (p != null)", "{", "    Node<int> next = p.GetNext();", "    if (p.GetValue() == y)", "        ____", "    p = next;", "}"), opts: ["next = new Node<int>(x, p);", "p.SetNext(new Node<int>(x));", "next.SetNext(new Node<int>(x));", "p.SetNext(new Node<int>(x, next));"], ans: 3, fill: ["AddAfter", [[[Li(1, 2, 1), 1, 9], undefined, Li(1, 9, 2, 1, 9)], [[Li(5, 6), 7, 0], undefined, Li(5, 6)], [[Li(3, 3), 3, 3], undefined, Li(3, 3, 3, 3)]]],
+    why: "החוליה החדשה מפנה אל next, ו-p מפנה אליה. next נשמר לפני השינוי, לכן ממשיכים ממנו." } ] },
+ { name: "מחיקה: מדלגים", intro: "כדי למחוק חוליה עומדים על זו שלפניה, ומפנים אותה אל זו שאחרי: `p.SetNext(p.GetNext().GetNext())`.", qs: [
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void A(Node<int> lst)", "lst.SetNext(lst.GetNext().GetNext());"), opts: ["5 → 2", "3 → 2", "3 → 5", "3"], ans: 1, run: ["A", [Li(3, 5, 2)]], look: "after",
+    why: "3 מפנה ישר אל 2. אף אחד לא מפנה יותר אל 5." },
+  { q: "הרשימה lst היא `3`, חוליה אחת בלבד. מה יקרה כשנריץ?", code: M("void B(Node<int> lst)", "lst.SetNext(lst.GetNext().GetNext());"), opts: ["הרשימה תהיה ריקה", "הרשימה תישאר 3", "הלולאה לא תיגמר", "שגיאה: פנייה אל null"], ans: 3, run: ["B", [Li(3)]], look: "error", err: "null",
+    why: "אין חוליה שנייה, ולכן `lst.GetNext()` הוא `null`. לפני מחיקה בודקים שיש מה למחוק." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void RemoveLast(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext().GetNext() != null)", "    p = p.GetNext();", "p.SetNext(null);"), opts: ["3 → 5", "3 → 5 → 2", "5 → 2", "3"], ans: 0, run: ["RemoveLast", [Li(3, 5, 2)]], look: "after",
+    why: "עוצרים על החוליה שלפני האחרונה, ומנתקים את מה שאחריה." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("void C(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext() != null)", "    p = p.GetNext();", "p = null;"), opts: ["3 → 5", "רשימה ריקה", "3 → 5 → 2", "3"], ans: 2, run: ["C", [Li(3, 5, 2)]], look: "after",
+    why: "השמת `null` ב-p משנה רק את המשתנה p. החוליה של 5 עדיין מפנה אל 2." },
+  { q: "הפעולה צריכה למחוק כל חוליה ששווה לזו שלפניה. lst לא ריקה. מה צריך לכתוב במקום `____`?", code: M("void NoTwins(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext() != null)", "{", "    if (p.GetValue() == p.GetNext().GetValue())", "        p.SetNext(p.GetNext().GetNext());", "    ____", "}"), opts: ["p = p.GetNext();", "else p = p.GetNext();", "p = p.GetNext().GetNext();", "else p.SetNext(null);"], ans: 1, fill: ["NoTwins", [[[Li(1, 1, 1, 2)], undefined, Li(1, 2)], [[Li(4, 5, 5)], undefined, Li(4, 5)], [[Li(7)], undefined, Li(7)], [[Li(1, 2, 3)], undefined, Li(1, 2, 3)]]],
+    why: "אחרי מחיקה נשארים במקום, כי גם השכן החדש יכול להיות שווה. מתקדמים רק כשלא מחקנו." },
+  { q: "הרשימה lst היא `1 → 2 → 3 → 4`. איך היא נראית אחרי הפעולה?", code: M("void D(Node<int> lst)", "Node<int> p = lst;", "while (p != null && p.GetNext() != null)", "{", "    p.SetNext(p.GetNext().GetNext());", "    p = p.GetNext();", "}"), opts: ["2 → 4", "1 → 4", "1 → 2", "1 → 3"], ans: 3, run: ["D", [Li(1, 2, 3, 4)]], look: "after",
+    why: "מוחקים את השכן ומתקדמים: כל חוליה שנייה נמחקת." } ] },
+ { name: "כשהראשונה משתנה", intro: "הוספה בהתחלה או מחיקה של החוליה הראשונה משנות את תחילת הרשימה. לכן הפעולה מחזירה את ההפניה החדשה.", qs: [
+  { q: "הרשימה lst היא `3 → 5`. איזו רשימה הפעולה מחזירה?", code: M("Node<int> AddFirst(Node<int> lst, int x)", "return new Node<int>(x, lst);"), note: "x הוא 8.", opts: ["8 → 3 → 5", "3 → 5 → 8", "8", "3 → 8 → 5"], ans: 0, run: ["AddFirst", [Li(3, 5), 8]],
+    why: "החוליה החדשה מפנה לרשימה הישנה, והיא הראשונה עכשיו." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איזו רשימה הפעולה מחזירה?", code: M("Node<int> B(Node<int> lst)", "return lst.GetNext();"), opts: ["3", "3 → 5", "5 → 2", "5"], ans: 2, run: ["B", [Li(3, 5, 2)]],
+    why: "הפניה לחוליה היא הפניה לכל מה שאחריה. זו הרשימה בלי החוליה הראשונה." },
+  { q: "הפעולה צריכה להחזיר את הרשימה אחרי שנמחקו כל האפסים שבתחילתה. מה צריך לכתוב במקום `____`?", code: M("Node<int> CutZeros(Node<int> lst)", "while (____)", "    lst = lst.GetNext();", "return lst;"), opts: ["lst.GetValue() == 0", "lst != null && lst.GetValue() == 0", "lst != null", "lst.GetNext() != null && lst.GetValue() == 0"], ans: 1, fill: ["CutZeros", [[[Li(0, 0, 4, 0)], "4 → 0"], [[Li(0, 0)], "רשימה ריקה"], [[Li()], "רשימה ריקה"], [[Li(5)], "5"]]],
+    why: "אם כל הרשימה אפסים, מגיעים ל-`null`. לכן בודקים אותו קודם." },
+  { q: "הרשימה lst היא `1 → 2 → 3`. איזו רשימה הפעולה מחזירה?", code: M("Node<int> C(Node<int> lst)", "Node<int> r = null;", "Node<int> p = lst;", "while (p != null)", "{", "    r = new Node<int>(p.GetValue(), r);", "    p = p.GetNext();", "}", "return r;"), opts: ["1 → 2 → 3", "3", "רשימה ריקה", "3 → 2 → 1"], ans: 3, run: ["C", [Li(1, 2, 3)]],
+    why: "כל ערך נכנס לתחילת r. מי שנכנס אחרון נמצא ראשון, ולכן הסדר מתהפך." },
+  { q: "אותה פעולה, והרשימה lst היא `1 → 2 → 3`. איך lst נראית אחרי הפעולה?", code: M("Node<int> C(Node<int> lst)", "Node<int> r = null;", "Node<int> p = lst;", "while (p != null)", "{", "    r = new Node<int>(p.GetValue(), r);", "    p = p.GetNext();", "}", "return r;"), opts: ["1 → 2 → 3", "3 → 2 → 1", "1", "רשימה ריקה"], ans: 0, run: ["C", [Li(1, 2, 3)]], look: "after",
+    why: "נבנו חוליות חדשות, ואף `SetNext` לא נקרא על הישנות." },
+  { q: "הפעולה צריכה להחזיר את הרשימה אחרי שנמחקה החוליה הראשונה שערכה x. x נמצא ברשימה. מה צריך לכתוב במקום `____`?", code: M("Node<int> Remove(Node<int> lst, int x)", "if (lst.GetValue() == x)", "    return ____;", "Node<int> p = lst;", "while (p.GetNext().GetValue() != x)", "    p = p.GetNext();", "p.SetNext(p.GetNext().GetNext());", "return lst;"), opts: ["lst", "null", "lst.GetNext()", "lst.GetNext().GetNext()"], ans: 2, fill: ["Remove", [[[Li(3, 5, 2), 3], "5 → 2"], [[Li(3, 5, 2), 2], "3 → 5"], [[Li(4), 4], "רשימה ריקה"], [[Li(1, 7, 7), 7], "1 → 7"]]],
+    why: "לחוליה הראשונה אין חוליה לפניה. הרשימה בלעדיה מתחילה בחוליה השנייה." } ] },
+ { name: "הכול ביחד", intro: "כאן קוראים פעולה שלמה שמשנה רשימה. כדאי לצייר את החוליות והחצים על דף.", qs: [
+  { q: "הרשימה lst היא `1 → 2 → 3`. איזו רשימה הפעולה מחזירה?", code: M("Node<int> Reverse(Node<int> lst)", "Node<int> prev = null;", "while (lst != null)", "{", "    Node<int> next = lst.GetNext();", "    lst.SetNext(prev);", "    prev = lst;", "    lst = next;", "}", "return prev;"), opts: ["1 → 2 → 3", "3 → 2 → 1", "3", "1"], ans: 1, run: ["Reverse", [Li(1, 2, 3)]],
+    why: "כל חוליה מפנה עכשיו לזו שהייתה לפניה. next שומר את ההמשך לפני שהחץ מתהפך." },
+  { q: "אותה פעולה, והרשימה lst היא `1 → 2 → 3`. איך נראית הרשימה של מי שעדיין מחזיק הפניה לחוליה 1?", code: M("Node<int> Reverse(Node<int> lst)", "Node<int> prev = null;", "while (lst != null)", "{", "    Node<int> next = lst.GetNext();", "    lst.SetNext(prev);", "    prev = lst;", "    lst = next;", "}", "return prev;"), opts: ["1 → 2 → 3", "3 → 2 → 1", "רשימה ריקה", "1"], ans: 3, run: ["Reverse", [Li(1, 2, 3)]], look: "after",
+    why: "1 היא עכשיו החוליה האחרונה, ואין אחריה כלום. לכן חשוב להשתמש בערך שהפעולה מחזירה." },
+  { q: "הרשימה lst ממוינת: `2 → 5 → 9`. איך היא נראית אחרי הפעולה?", code: M("void Insert(Node<int> lst, int x)", "Node<int> p = lst;", "while (p.GetNext() != null && p.GetNext().GetValue() < x)", "    p = p.GetNext();", "p.SetNext(new Node<int>(x, p.GetNext()));"), note: "x הוא 7.", opts: ["2 → 5 → 7 → 9", "2 → 7 → 5 → 9", "2 → 5 → 9 → 7", "7 → 2 → 5 → 9"], ans: 0, run: ["Insert", [Li(2, 5, 9), 7]], look: "after",
+    why: "עוצרים על 5, כי הבא אחריו, 9, כבר לא קטן מ-7. שם מכניסים." },
+  { q: "אותה פעולה, הרשימה lst היא `2 → 5 → 9`, ו-x הוא 1. איך היא נראית אחרי הפעולה?", code: M("void Insert(Node<int> lst, int x)", "Node<int> p = lst;", "while (p.GetNext() != null && p.GetNext().GetValue() < x)", "    p = p.GetNext();", "p.SetNext(new Node<int>(x, p.GetNext()));"), opts: ["1 → 2 → 5 → 9", "2 → 5 → 9 → 1", "2 → 1 → 5 → 9", "2 → 5 → 9"], ans: 2, run: ["Insert", [Li(2, 5, 9), 1]], look: "after",
+    why: "הפעולה לא יודעת להכניס לפני החוליה הראשונה, והרשימה כבר לא ממוינת. מקרה כזה צריך טיפול נפרד." },
+  { q: "הרשימה lst היא `4 → 1 → 6 → 3`. איזו רשימה הפעולה מחזירה?", code: M("Node<int> Big(Node<int> lst)", "if (lst == null)", "    return null;", "if (lst.GetValue() > 3)", "    return new Node<int>(lst.GetValue(), Big(lst.GetNext()));", "return Big(lst.GetNext());"), opts: ["6 → 4", "4 → 6 → 3", "1 → 3", "4 → 6"], ans: 3, run: ["Big", [Li(4, 1, 6, 3)]],
+    why: "רק ערכים גדולים מ-3 נכנסים לרשימה החדשה, באותו סדר. 3 לא גדול מ-3." },
+  { q: "הפעולה צריכה לחבר את הרשימה b לסוף הרשימה a. שתיהן לא ריקות. מה צריך לכתוב במקום `____`?", code: M("void Join(Node<int> a, Node<int> b)", "Node<int> p = a;", "while (p.GetNext() != null)", "    p = p.GetNext();", "____"), opts: ["p = b;", "p.SetNext(b);", "a.SetNext(b);", "b.SetNext(p);"], ans: 1, fill: ["Join", [[[Li(1, 2), Li(3)], undefined, Li(1, 2, 3)], [[Li(5), Li(6, 7)], undefined, Li(5, 6, 7)]]],
+    why: "p עומד על האחרונה של a, ומשם צריך חץ אל b. `p = b` משנה רק את המשתנה." } ] },
+];
+if (typeof module !== "undefined" && module.exports) module.exports = { LEVELS };

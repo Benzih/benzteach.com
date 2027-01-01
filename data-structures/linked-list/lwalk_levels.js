@@ -1,0 +1,73 @@
+// lwalk_levels.js: «going over a linked list» in small levels, the twin of qtr_levels.js (Benzi 31.12.2026, TG 65282809). Our own questions, C#.
+// A list is {l: [...]}, written 3 → 5 → 2 on the page. Every answer is MEASURED by test_lists_levels.js (run / fill / means, as in test_qtr.js).
+"use strict";
+const Li = (...a) => ({ l: a });
+const M = (sig, ...b) => `public static ${sig}\n{\n${b.map((l) => "    " + l).join("\n")}\n}`;
+const LEVELS = [
+ { name: "חוליה והחוליה הבאה", intro: "הפרמטר lst הוא הפניה לחוליה הראשונה. `GetValue` מחזירה את הערך שבחוליה, ו-`GetNext` מחזירה הפניה לחוליה הבאה.", qs: [
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("int A(Node<int> lst)", "return lst.GetValue();"), opts: ["2", "3", "5", "10"], ans: 1, run: ["A", [Li(3, 5, 2)]],
+    why: "lst מפנה לחוליה הראשונה, והערך שבה הוא 3." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("int B(Node<int> lst)", "return lst.GetNext().GetValue();"), opts: ["5", "3", "2", "8"], ans: 0, run: ["B", [Li(3, 5, 2)]],
+    why: "`GetNext` מגיעה לחוליה השנייה, ו-`GetValue` קוראת את הערך שבה." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("int C(Node<int> lst)", "Node<int> p = lst.GetNext();", "p = p.GetNext();", "return p.GetValue();"), opts: ["3", "5", "0", "2"], ans: 3, run: ["C", [Li(3, 5, 2)]],
+    why: "כל `GetNext` מקדמת חוליה אחת. אחרי שתי התקדמויות p עומד על השלישית." },
+  { q: "הרשימה lst היא `4 → 7`. מה הפעולה מחזירה?", code: M("int D(Node<int> lst)", "Node<int> p = lst;", "p = p.GetNext();", "return lst.GetValue();"), opts: ["7", "11", "4", "0"], ans: 2, run: ["D", [Li(4, 7)]],
+    why: "רק p התקדם. lst עדיין מפנה לחוליה הראשונה." },
+  { q: "הרשימה lst היא `6`, חוליה אחת בלבד. מה יקרה כשנריץ?", code: M("int E(Node<int> lst)", "return lst.GetNext().GetValue();"), opts: ["יוחזר 6", "יוחזר 0", "הלולאה לא תיגמר", "שגיאה: פנייה אל null"], ans: 3, run: ["E", [Li(6)]], look: "error", err: "null",
+    why: "אין חוליה שנייה, ולכן `GetNext` מחזירה `null`. אי אפשר לבקש ערך מ-`null`." },
+  { q: "איזה תנאי נכון רק כשיש ברשימה חוליה אחת בדיוק? lst לא ריקה.", code: M("bool One(Node<int> lst)", "return ____;"), opts: ["lst == null", "lst.GetNext() == null", "lst.GetValue() == 1", "lst.GetNext() != null"], ans: 1, fill: ["One", [[[Li(6)], true], [[Li(6, 2)], false], [[Li(1, 1)], false], [[Li(3, 1, 4)], false]]],
+    why: "אם אחרי החוליה הראשונה אין כלום, `GetNext` מחזירה `null`." } ] },
+ { name: "לולאה על כל הרשימה", intro: "כל עוד p הוא לא `null`, מטפלים בחוליה ואז מתקדמים: `p = p.GetNext()`.", qs: [
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("int Sum(Node<int> lst)", "int s = 0;", "Node<int> p = lst;", "while (p != null)", "{", "    s += p.GetValue();", "    p = p.GetNext();", "}", "return s;"), opts: ["10", "8", "3", "2"], ans: 0, run: ["Sum", [Li(3, 5, 2)]],
+    why: "הלולאה עוברת על כל החוליות ומחברת את הערכים: 3 ועוד 5 ועוד 2." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. איך היא נראית אחרי הפעולה?", code: M("int Sum(Node<int> lst)", "int s = 0;", "while (lst != null)", "{", "    s += lst.GetValue();", "    lst = lst.GetNext();", "}", "return s;"), opts: ["רשימה ריקה", "2", "3 → 5 → 2", "10"], ans: 2, run: ["Sum", [Li(3, 5, 2)]], look: "after",
+    why: "מעבר על רשימה לא מוציא ממנה כלום, בשונה מתור. רק ההפניה שבתוך הפעולה זזה." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה יקרה כשנריץ?", code: M("int Sum(Node<int> lst)", "int s = 0;", "Node<int> p = lst;", "while (p != null)", "    s += p.GetValue();", "return s;"), opts: ["יוחזר 10", "הלולאה לא תיגמר", "יוחזר 3", "שגיאה: פנייה אל null"], ans: 1, run: ["Sum", [Li(3, 5, 2)]], look: "error", err: "loop",
+    why: "חסרה ההתקדמות. p נשאר על החוליה הראשונה, והתנאי תמיד נכון." },
+  { q: "הפעולה צריכה להחזיר כמה חוליות יש ברשימה. מה צריך לכתוב במקום `____`?", code: M("int Length(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (____)", "{", "    c++;", "    p = p.GetNext();", "}", "return c;"), opts: ["p.GetNext() != null", "p == null", "p.GetValue() != 0", "p != null"], ans: 3, fill: ["Length", [[[Li(3, 5, 2)], 3], [[Li()], 0], [[Li(0, 4)], 2]]],
+    why: "סופרים כל חוליה, גם את האחרונה. הבדיקה `p.GetNext() != null` מפספסת אותה." },
+  { q: "הרשימה lst היא `6 → 1 → 4 → 8`. מה הפעולה מחזירה?", code: M("int F(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() > 4)", "        c++;", "    p = p.GetNext();", "}", "return c;"), opts: ["14", "3", "2", "4"], ans: 2, run: ["F", [Li(6, 1, 4, 8)]],
+    why: "רק 6 ו-8 גדולים מ-4. המספר 4 לא גדול מעצמו." },
+  { q: "הרשימה lst היא `6 → 1 → 4`. מה יקרה כשנריץ?", code: M("int G(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() > 4)", "    {", "        c++;", "        p = p.GetNext();", "    }", "}", "return c;"), opts: ["הלולאה לא תיגמר", "יוחזר 1", "שגיאה: פנייה אל null", "יוחזר 2"], ans: 0, run: ["G", [Li(6, 1, 4)]], look: "error", err: "loop",
+    why: "ההתקדמות נמצאת בתוך ה-if. על החוליה עם 1 התנאי לא מתקיים, ו-p נתקע שם." } ] },
+ { name: "לעצור בזמן", intro: "לפעמים צריך לעצור לפני הסוף: על החוליה האחרונה, או ברגע שמצאנו. אסור לפנות אל `null`.", qs: [
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("int Last(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext() != null)", "    p = p.GetNext();", "return p.GetValue();"), opts: ["3", "2", "5", "0"], ans: 1, run: ["Last", [Li(3, 5, 2)]],
+    why: "הלולאה עוצרת כשאין חוליה אחרי p, כלומר על החוליה האחרונה." },
+  { q: "אותה פעולה, והרשימה lst ריקה. מה יקרה כשנריץ?", code: M("int Last(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext() != null)", "    p = p.GetNext();", "return p.GetValue();"), opts: ["יוחזר 0", "הלולאה לא תיגמר", "שגיאה: פנייה אל null", "יוחזר 1"], ans: 2, run: ["Last", [Li()]], look: "error", err: "null",
+    why: "ברשימה ריקה p הוא `null`, וכבר התנאי פונה אליו." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה יקרה כשנריץ?", code: M("int H(Node<int> lst)", "Node<int> p = lst;", "while (p != null)", "    p = p.GetNext();", "return p.GetValue();"), opts: ["שגיאה: פנייה אל null", "יוחזר 2", "יוחזר 3", "הלולאה לא תיגמר"], ans: 0, run: ["H", [Li(3, 5, 2)]], look: "error", err: "null",
+    why: "הלולאה נגמרת רק כש-p הוא `null`, ואז כבר אין חוליה לקרוא ממנה." },
+  { q: "הפעולה צריכה להחזיר `true` אם x נמצא ברשימה. מה צריך לכתוב במקום `____`?", code: M("bool Has(Node<int> lst, int x)", "Node<int> p = lst;", "while (____)", "    p = p.GetNext();", "return p != null;"), opts: ["p.GetValue() != x && p != null", "p != null", "p.GetValue() != x", "p != null && p.GetValue() != x"], ans: 3, fill: ["Has", [[[Li(3, 5, 2), 5], true], [[Li(3, 5, 2), 9], false], [[Li(), 1], false], [[Li(4), 4], true]]],
+    why: "קודם בודקים ש-p הוא לא `null`, ורק אז קוראים את הערך. בסדר הפוך תהיה שגיאה בסוף הרשימה." },
+  { q: "הרשימה lst היא `3 → 5 → 2 → 5`. מה הפעולה מחזירה?", code: M("int Where(Node<int> lst, int x)", "int place = 1;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() == x)", "        return place;", "    place++;", "    p = p.GetNext();", "}", "return -1;"), note: "x הוא 5.", opts: ["4", "2", "1", "-1"], ans: 1, run: ["Where", [Li(3, 5, 2, 5), 5]],
+    why: "`return` עוצר את הפעולה בפעם הראשונה שמוצאים. 5 נמצא במקום השני." },
+  { q: "הרשימה lst היא `3 → 5 → 2`. מה הפעולה מחזירה?", code: M("bool AllBig(Node<int> lst)", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() > 2)", "        return true;", "    p = p.GetNext();", "}", "return false;"), opts: ["False", "3", "2", "True"], ans: 3, run: ["AllBig", [Li(3, 5, 2)]],
+    why: "הפעולה מחזירה `true` כבר על 3. כדי לבדוק שכולם גדולים, צריך להחזיר `false` ברגע שמוצאים אחד שלא." } ] },
+ { name: "שתי חוליות בכל סיבוב", intro: "כשמשווים שכנים צריך ש-p וגם החוליה שאחריו יהיו קיימים. לכן התנאי בודק את `p.GetNext()`.", qs: [
+  { q: "הרשימה lst היא `5 → 5 → 2 → 2 → 2`. מה הפעולה מחזירה?", code: M("int Pairs(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (p.GetNext() != null)", "{", "    if (p.GetValue() == p.GetNext().GetValue())", "        c++;", "    p = p.GetNext();", "}", "return c;"), opts: ["2", "5", "3", "4"], ans: 2, run: ["Pairs", [Li(5, 5, 2, 2, 2)]],
+    why: "זוג שכנים שווים אחד של 5, ושניים של 2. ביחד 3." },
+  { q: "הרשימה lst היא `1 → 4`. מה יקרה כשנריץ?", code: M("int J(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() < p.GetNext().GetValue())", "        c++;", "    p = p.GetNext();", "}", "return c;"), opts: ["שגיאה: פנייה אל null", "יוחזר 1", "יוחזר 2", "הלולאה לא תיגמר"], ans: 0, run: ["J", [Li(1, 4)]], look: "error", err: "null",
+    why: "כש-p על החוליה האחרונה, אין חוליה אחריו, והפעולה מבקשת ממנה ערך." },
+  { q: "הפעולה צריכה להחזיר `true` אם הרשימה עולה ממש. lst לא ריקה. מה צריך לכתוב במקום `____`?", code: M("bool Up(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext() != null)", "{", "    if (____)", "        return false;", "    p = p.GetNext();", "}", "return true;"), opts: ["p.GetValue() < p.GetNext().GetValue()", "p.GetValue() >= p.GetNext().GetValue()", "p.GetValue() > p.GetNext().GetValue()", "p.GetValue() == p.GetNext().GetValue()"], ans: 1, fill: ["Up", [[[Li(1, 4, 9)], true], [[Li(1, 1, 2)], false], [[Li(3, 2)], false], [[Li(7)], true]]],
+    why: "עולה ממש: גם שני שכנים שווים פוסלים. לכן גדול או שווה." },
+  { q: "הרשימה lst היא `1 → 2 → 3 → 4 → 5`. מה הפעולה מחזירה?", code: M("int K(Node<int> lst)", "int s = 0;", "Node<int> p = lst;", "while (p != null && p.GetNext() != null)", "{", "    s += p.GetValue();", "    p = p.GetNext().GetNext();", "}", "return s;"), opts: ["9", "15", "6", "4"], ans: 3, run: ["K", [Li(1, 2, 3, 4, 5)]],
+    why: "מתקדמים שתי חוליות בכל סיבוב: נספרים 1 ו-3. על 5 אין חוליה אחריה, והלולאה עוצרת." },
+  { q: "הרשימה lst היא `4 → 9 → 7`. מה הפעולה מחזירה?", code: M("int BeforeLast(Node<int> lst)", "Node<int> p = lst;", "while (p.GetNext().GetNext() != null)", "    p = p.GetNext();", "return p.GetValue();"), opts: ["7", "4", "9", "0"], ans: 2, run: ["BeforeLast", [Li(4, 9, 7)]],
+    why: "עוצרים כשיש בדיוק חוליה אחת אחרי p. זו החוליה שלפני האחרונה." },
+  { q: "הפעולה צריכה להחזיר את ההפרש הגדול ביותר בין חוליה לזו שאחריה. יש לפחות שתי חוליות. מה צריך לכתוב במקום `____`?", code: M("int MaxGap(Node<int> lst)", "int max = lst.GetNext().GetValue() - lst.GetValue();", "Node<int> p = lst.GetNext();", "while (____)", "{", "    int gap = p.GetNext().GetValue() - p.GetValue();", "    if (gap > max)", "        max = gap;", "    p = p.GetNext();", "}", "return max;"), opts: ["p.GetNext() != null", "p != null", "p.GetNext() == null", "p.GetNext().GetNext() != null"], ans: 0, fill: ["MaxGap", [[[Li(1, 2, 8)], 6], [[Li(5, 3)], -2], [[Li(1, 4, 5, 6)], 3], [[Li(9, 1, 2, 7)], 5]]],
+    why: "בתוך הלולאה פונים לחוליה שאחרי p, לכן בודקים שהיא קיימת." } ] },
+ { name: "הכול ביחד", intro: "כאן קוראים פעולה שלמה: מה היא עושה, ומה קורה ברשימה ריקה או קצרה.", qs: [
+  { q: "הרשימה lst היא `2 → 6 → 1`. מה הפעולה מחזירה?", code: M("int L(Node<int> lst)", "if (lst == null)", "    return 0;", "return lst.GetValue() + L(lst.GetNext());"), opts: ["2", "1", "0", "9"], ans: 3, run: ["L", [Li(2, 6, 1)]],
+    why: "הערך של החוליה, ועוד סכום שאר הרשימה. כשהרשימה ריקה הסכום הוא 0." },
+  { q: "הרשימה lst היא `3 → 8 → 5`. מה הפעולה מחזירה?", code: M("int Max(Node<int> lst)", "int max = lst.GetValue();", "Node<int> p = lst.GetNext();", "while (p != null)", "{", "    if (p.GetValue() > max)", "        max = p.GetValue();", "    p = p.GetNext();", "}", "return max;"), opts: ["8", "3", "5", "16"], ans: 0, run: ["Max", [Li(3, 8, 5)]],
+    why: "מתחילים מהערך הראשון, ומחליפים כשמוצאים גדול ממנו." },
+  { q: "הפעולה מקבלת רשימה לא ריקה של מספרים, ואולי כולם שליליים. מה צריך לכתוב במקום `____` כדי שיוחזר הגדול ביותר?", code: M("int Max(Node<int> lst)", "int max = ____;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() > max)", "        max = p.GetValue();", "    p = p.GetNext();", "}", "return max;"), opts: ["0", "-1", "lst.GetValue()", "lst.GetNext().GetValue()"], ans: 2, fill: ["Max", [[[Li(-5, -3)], -3], [[Li(4, 1)], 4], [[Li(-7)], -7]]],
+    why: "מתחילים מערך שבאמת נמצא ברשימה. 0 גדול מכל השליליים, ולכן הוא היה נשאר." },
+  { q: "הרשימה lst היא `4 → 7 → 4 → 4`. מה הפעולה מחזירה?", code: M("int N(Node<int> lst)", "int c = 0;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() == lst.GetValue())", "        c++;", "    p = p.GetNext();", "}", "return c;"), opts: ["2", "3", "4", "1"], ans: 1, run: ["N", [Li(4, 7, 4, 4)]],
+    why: "lst לא זז, ולכן כל חוליה מושווית לראשונה. 4 מופיע שלוש פעמים, כולל הראשונה עצמה." },
+  { q: "איזה משפט מתאר את הפעולה?", code: M("bool P(Node<int> lst, int x)", "if (lst == null)", "    return false;", "if (lst.GetValue() == x)", "    return true;", "return P(lst.GetNext(), x);"), opts: ["האם x הוא הערך האחרון ברשימה", "האם כל הערכים ברשימה שווים ל-x", "האם x הוא הערך הראשון ברשימה", "האם x נמצא ברשימה"], ans: 3, means: ["P", [(a, x) => a.length > 0 && a[a.length - 1] === x, (a, x) => a.every((v) => v === x), (a, x) => a[0] === x, (a, x) => a.includes(x)]],
+    why: "מוצאים את x בחוליה הזו, או מחפשים בשאר הרשימה. אם הרשימה נגמרה, הוא לא נמצא." },
+  { q: "איזה משפט מתאר את הפעולה?", code: M("int R(Node<int> lst, int x)", "int place = 0;", "int i = 1;", "Node<int> p = lst;", "while (p != null)", "{", "    if (p.GetValue() == x)", "        place = i;", "    i++;", "    p = p.GetNext();", "}", "return place;"), opts: ["כמה פעמים x מופיע", "המקום האחרון שבו x מופיע, או 0", "המקום הראשון שבו x מופיע, או 0", "כמה חוליות יש אחרי x"], ans: 1, means: ["R", [(a, x) => a.filter((v) => v === x).length, (a, x) => a.lastIndexOf(x) + 1, (a, x) => a.indexOf(x) + 1, (a, x) => (a.includes(x) ? a.length - 1 - a.indexOf(x) : 0)]],
+    why: "הלולאה לא עוצרת כשמוצאים, ולכן place מתעדכן שוב ושוב. בסוף נשאר המקום האחרון." } ] },
+];
+if (typeof module !== "undefined" && module.exports) module.exports = { LEVELS };
